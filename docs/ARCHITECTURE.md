@@ -1,0 +1,258 @@
+# Arsitektur UNIT-B
+
+## 1. Ringkasan dan Status Fase
+
+Proyek ini adalah prototipe platformer 2D menggunakan HTML5 Canvas, JavaScript ES Modules, dan server statis. Resolusi internal adalah 480×270 px dengan scaling CSS 16:9 dan `image-rendering: pixelated`.
+
+Status kode saat ini:
+
+- **Fase 1 - fondasi:** tersedia.
+- **Fase 2 - tilemap dan Biped:** tersedia.
+- **Fase 3 - Orb dan transform:** tersedia sebagian.
+- **Fase 4 - musuh dan objek:** belum tersedia.
+- **Fase 5 - Level 01 lengkap dan aset:** belum tersedia.
+- **Fase 6 - alat debug dan dokumentasi tambahan:** belum tersedia.
+
+Scene Menu dan Play aktif. Terdapat kelas Play, Pause, dan GameOver, tetapi PauseScene dan GameOverScene belum terhubung ke alur game. Level saat ini adalah `level_01.json` berukuran 60×17 tile yang berfungsi sebagai area pengujian fisika, bukan Level 01 tutorial lengkap dari spesifikasi.
+
+## 2. Cara Menjalankan
+
+ES Modules tidak berjalan andal melalui `file://`, jadi proyek harus dilayani lewat HTTP:
+
+```bash
+npx serve .
+```
+
+atau:
+
+```bash
+python -m http.server 8080
+```
+
+Buka `http://localhost:8080`.
+
+Kontrol saat ini:
+
+- Kiri/kanan: `A/D` atau panah.
+- Lompat: `W`, panah atas, atau `Space`.
+- Transform: `Q` atau `Shift`.
+- Reload level: `R`.
+- Memulai demo: `Space` atau klik kiri.
+- Bidik Orb: tahan klik kiri di mana saja (mengambil anchor di ruang layar internal 480×270), tarik ke arah berlawanan dari target, lalu lepaskan. Klik kanan atau `Esc` membatalkan bidikan.
+- Debug overlay: `F1`.
+
+## 3. Struktur Folder
+
+Struktur yang benar-benar ada:
+
+- `index.html`, `src/styles.css`: shell halaman dan Canvas.
+- `src/main.js`: bootstrap EventBus, Input, RNG, Time, Camera, Renderer, dan Game.
+- `src/config.js`: tuning dan palet tema saat ini.
+- `src/core/`: loop/scene manager, input, EventBus, waktu, kamera, dan RNG.
+- `src/entities/Entity.js`: base entity dengan posisi, ukuran, kecepatan, tag, dan metode kosong untuk update/render.
+- `src/entities/Player.js`: state Biped/Orb dan transform.
+- `src/physics/collision.js`: helper AABB, lingkaran vs AABB, dan resolusi tile.
+- `src/physics/step.js`: fungsi simulasi Biped dan Orb serta prediksi lintasan Orb.
+- `src/level/`: Level, definisi tile, dan JSON level.
+- `src/scenes/`: Menu, Play, Pause, dan GameOver.
+- `src/render/Renderer.js`: pembungkus render Canvas.
+- `tests/physics.test.mjs`: tes Node.js untuk fisika dan validasi level.
+- `docs/SPEC.MD`: spesifikasi proyek.
+- `README.md`: instruksi singkat dan kontrol yang sudah tersedia.
+
+- `src/debug/DebugOverlay.js`: overlay debug `F1` (posisi, kecepatan, vektor kecepatan, normal tabrakan terakhir, status `resting`, tile kontak, dan peringatan invarian).
+
+## 4. Alur Data
+
+1. `main.js` membuat dependency inti dan memulai `Game` dengan scene Menu.
+2. `MenuScene` mengatur binding keyboard lalu membuat `PlayScene` setelah tombol jump ditekan atau mouse diklik.
+3. `PlayScene` mengambil JSON `level_01.json` dengan `fetch`, membuat `Level`, dan menemukan entity `PlayerStart`.
+4. Setiap fixed tick, `Game` memanggil `PlayScene.update(dt)`.
+5. `PlayScene` meneruskan Input dan Level ke `Player.update(...)`.
+6. `Player` memanggil `stepBiped` atau `stepOrb` dari `physics/step.js`.
+7. Fungsi step mengubah state dan memanggil resolver collision; keduanya mengembalikan state baru.
+8. `PlayScene` memperbarui kamera, memproses aim mouse Orb, dan memicu hit-stop/screen shake.
+9. `Renderer` memanggil `scene.render(ctx, camera)`; render membaca state dan tidak menjalankan simulasi utama.
+10. `Level.render(...)` menggambar tile solid, spike, dan listrik secara langsung dengan Canvas.
+
+Reload level menggunakan tombol `R` akan memanggil ulang `PlayScene.reloadLevel()` dengan `cache: "no-store"`.
+
+## 5. Aturan Arsitektur
+
+- Loop menggunakan fixed timestep **1/120 detik** dengan akumulator; render dilakukan terpisah dari update.
+- `Time.step(dt)` mengalikan dt dengan `timeScale`, lalu mengembalikan nol saat hit-stop aktif.
+- `stepBiped` dan `stepOrb` menerima state dan level, mengembalikan state baru, dan tidak mengakses DOM atau EventBus.
+- Prediksi Orb di `predictOrbTrajectory` memakai `stepOrb`, bukan implementasi lintasan terpisah.
+- Pergerakan Biped diselesaikan per sumbu dengan collision AABB.
+- Orb memakai lingkaran sebagai state pusat/radius lalu memeriksa lingkaran terhadap tile AABB.
+- Konfigurasi nomor dan palet Warehouse terpusat di `CONFIG`.
+- Base `Entity` dan hook `abilities = []` pada `Player` disediakan untuk ekstensi.
+- EventBus tersedia dan dipakai untuk beberapa event aktual; tidak ada subscriber sistem saat ini.
+- Tidak ada registry enemy/object dan Level belum membuat entity berdasarkan `registry.js`, karena file tersebut belum ada.
+
+## 6. Sistem Inti
+
+### Game dan Time
+
+`Game.frame(...)` membatasi delta mentah ke `CONFIG.loop.maxFrameDelta`, mengisi accumulator, lalu menjalankan maksimal 12 fixed updates per frame. Bila tertinggal terlalu jauh, accumulator dikosongkan.
+
+`Time` menyediakan `timeScale` dan hit-stop. Bidikan Orb mengatur timeScale menjadi 0,25 sementara mouse ditahan, jika mode Orb dan aim aktif.
+
+### Input
+
+`Input` mendukung held, pressed, dan released untuk keyboard serta mouse kiri. Binding dapat diubah lewat `setBindings` dan `rebind`. Mouse dikonversi dari koordinat layar ke koordinat Canvas internal; untuk world position, PlayScene menambah offset kamera.
+
+### Kamera
+
+Camera mengikuti target dengan smoothing eksponensial, look-ahead berdasarkan kecepatan, dan screen shake acak berbasis RNG. PlayScene membatasi camera ke luas level dengan nilai antara nol dan `pixelWidth - camera.width`.
+
+### Biped
+
+Biped berukuran 12×20. Fitur aktual:
+
+- akselerasi/deakselerasi halus;
+- coyote time 0,1 detik;
+- jump buffer 0,12 detik;
+- lompat variabel saat tombol dilepas;
+- gravitasi 600 px/s²;
+- resolusi collision horizontal dan vertikal terhadap tile solid.
+
+Nilai didasarkan pada `CONFIG.biped` dan `CONFIG.physics.gravity`.
+
+### Orb
+
+Orb berdiameter 10 px. Skema bidik menggunakan **anchor-relative drag** di ruang layar internal (480×270), bukan di ruang dunia atau relatif terhadap posisi bola:
+
+- Saat klik kiri ditekan (atau saat sudah ditahan ketika masuk air-shot), `aimAnchor` disimpan di koordinat layar internal.
+- Vektor tarikan `drag = currentMouse - aimAnchor` diteruskan ke fungsi murni `computeLaunchVelocity(drag, CONFIG)` di `src/physics/step.js`. Baik tembakan nyata maupun garis prediksi memanggil fungsi yang sama.
+- Arah tembakan berlawanan dengan `drag` (gaya slingshot), dengan kekuatan `min(|drag|, maxPullDistance) / maxPullDistance` dan kecepatan hingga 450 px/s. Tarikan di bawah `aimDeadZone` (4 px) membatalkan tembakan saat dilepas; klik kanan atau `Esc` membatalkan bidikan seketika.
+- Indikator tarikan (garis dari anchor ke kursor + bar kekuatan) digambar di ruang layar, sedangkan garis prediksi (8 titik, 6 fixed steps per titik) digambar mulai dari pusat Orb di ruang dunia.
+
+Algoritma tabrakan lingkaran dan simulasi Orb:
+
+- **Sub-stepping adaptif:** jumlah sub-langkah = `max(1, ceil(maxDisplacement / (radius * 0.5)))`.
+- **Deteksi dan filtrasi sisi internal:** setiap tile solid yang tumpang tindih dengan bounding box lingkaran dicek titik terdekatnya (`clamp(center, tile.min, tile.max)`). Komponen normal yang mengarah keluar dari sisi yang berbatasan dengan tile solid lain diabaikan untuk mencegah *ghost collision* di sambungan lantai/dinding.
+- **Resolusi iteratif:** semua kontak tumpang tindih diurutkan berdasarkan kedalaman penetrasi terdalam dan diselesaikan hingga `collisionIterations` (4) iterasi dengan normal yang dihitung ulang setiap iterasi. Jika pusat berada di dalam AABB, normal diambil dari sumbu penetrasi terkecil; jika tepat di sudut/tepi (`dist ≈ 0`), fallback ke arah kebalikan kecepatan.
+- **Rest threshold pantulan:** jika kecepatan sepanjang normal (`|dot(v, n)|`) di bawah `bounceRestThreshold` (25 px/s), komponen normal dinolkan agar bola tidak bergetar memantul kecil.
+- **Koreksi darurat & invarian:** jika setelah semua iterasi masih tersisa penetrasi solid, koreksi darurat mendorong bola keluar sepanjang normal terbaik dan mencatat peringatan ke `DebugOverlay`.
+- **Sleep state (`resting`):** saat menyentuh tanah dan laju total di bawah `sleepSpeedThreshold` (8 px/s) selama `sleepStepsRequired` (4) langkah berturut-turut, kecepatan disetel ke 0 dan `resting = true` (posisi identik tanpa drift selama tanah penyangga masih ada).
+- **Interpolasi render:** `Game` mengirim `alpha = accumulator / fixedStep` ke renderer; `Player.render` menginterpolasi `lerp(prevPos, pos, alpha)` dan hanya membulatkan koordinat saat menggambar.
+
+### Transform
+
+- Biped → Orb: dapat dilakukan bila jeda transform habis; momentum Biped dibawa ke Orb.
+- Transform ke Orb di udara otomatis masuk mode bidik (slow-mo); jika klik kiri sudah ditahan saat itu, `aimAnchor` langsung diambil pada posisi kursor saat itu.
+- Orb → Biped: gagal bila kecepatan Orb di atas 35 px/s atau tidak ditemukan ruang berdiri. Posisi Biped dihitung dari titik kontak bawah yang stabil (`bottom Orb = bottom Biped`), dengan pencarian geser horizontal hingga `transformHorizontalSearch` (6 px) sebelum menyatakan gagal.
+- Kegagalan memberi outline merah dan teks umpan balik selama `transformFeedbackTime`.
+- Jeda transform 0,3 detik juga memberikan umpan balik jika transform dipanggil terlalu cepat.
+
+## 7. Daftar Event EventBus
+
+Event aktual yang dipancarkan kode:
+
+| Event | Payload | Pemancar |
+|---|---|---|
+| `scene:entered` | `{ scene: "play" }` | `PlayScene.enter()` |
+| `mode:changed` | `{ mode: "orb", airShot }` atau `{ mode: "biped" }` | `Player.tryTransform()` |
+| `orb:launched` | `{ vx, vy }` | `PlayScene.updateOrbInput()` |
+| `orb:impact` | `{ speed }` | `PlayScene.update()` |
+| `player:died` | `{ cause: "fall", respawned: true }` | `Player.respawn()` |
+
+Belum ada `bus.on(...)` dalam kode saat ini. Jadi EventBus belum mengubah state atau pengiriman efek melalui subscriber; event baru dipancarkan tetapi tidak digunakan sebagai callback lintas sistem.
+
+## 8. Format Level
+
+Level dimuat dari `src/level/data/level_01.json` dengan bentuk:
+
+```json
+{
+  "meta": { "id": "...", "name": "...", "version": 1, "tileSize": 16 },
+  "size": { "w": 60, "h": 17 },
+  "tiles": {
+    "legend": { "#": "solid", "^": "spike", "~": "electric", ".": "empty" },
+    "rows": ["..."]
+  },
+  "entities": [
+    { "type": "PlayerStart", "x": 48, "y": 224 }
+  ],
+  "background": { "layers": ["gradient", "far", "near"] }
+}
+```
+
+Validator `Level.validate(...)` memeriksa:
+
+- objek level;
+- `meta.id` dan `meta.name`;
+- `size.w` dan `size.h` berupa integer;
+- legend dan rows;
+- jumlah serta panjang rows;
+- simbol tile ada di legend;
+- tipe tile termasuk `empty`, `solid`, `spike`, atau `electric`;
+- `entities` berupa array.
+
+Entity saat ini hanya dicari melalui tipe literal `PlayerStart`. Tidak ada validasi tipe entity khusus atau target ID; belum ada entity registry.
+
+Level `level_01.json` berisi platform pengujian, satu marker `PlayerStart`, dan tile solid/spike. Belum memiliki 120×30 tile dan urutan tutorial dari spesifikasi.
+
+## 9. Tabel Aturan Kematian
+
+Hanya kematian jatuh yang ada di implementasi. `Player.respawn()` mengirim event dengan sebab `fall` dan mengembalikan pemain ke `PlayerStart`.
+
+| Penyebab | Biped | Orb | Status kode |
+|---|---|---|---|
+| Sentuh musuh | — | — | Musuh belum ada |
+| Proyektil | — | — | Proyektil belum ada |
+| Laser, listrik, duri, asam | Tidak | Tidak | Tile didefinisikan dan dirender, tetapi belum memberikan damage |
+| Jatuh ke jurang | Mati dan respawn | Mati dan respawn | Implementasi umum setelah pemain melewati batas bawah level |
+| Remuk/platform menghimpit | — | — | Belum ada |
+
+Tile spike dan electric memiliki flag `hazard: true` di `TileTypes.js`, tetapi tidak ada pengecekan overlap atau pemanggilan kematian pada level saat ini.
+
+## 10. Keputusan dan Asumsi
+
+- TileSize diambil dari `meta.tileSize`, dengan fallback `CONFIG.physics.tileSize`.
+- Titik `PlayerStart` diperlakukan sebagai koordinat y dasar/lantai; constructor Player menggeser y ke atas sebesar tinggi Biped.
+- Area Biped yang keluar batas bawah level dianggap jatuh dan respawn ke start.
+- State transform disimpan langsung pada `Player`, bukan state-machine class terpisah.
+- Prediksi Orb dibuat dalam 8 sampel dengan jarak 6 fixed steps per sampel (di `PlayScene`), menggunakan `predictOrbTrajectory` dan `computeLaunchVelocity` yang sama dengan tembakan nyata.
+- Vektor bidik dihitung di ruang layar internal (480×270) agar pergerakan kamera saat slow-mo tidak menggeser arah tarikan.
+- Simulasi berjalan penuh dalam float; pembulatan `Math.round` hanya dilakukan saat render.
+- Nilai threshold baru (`aimDeadZone`, `bounceRestThreshold`, `sleepSpeedThreshold`, `sleepStepsRequired`, `collisionIterations`, `transformHorizontalSearch`) dipilih agar stabil pada fixed step 1/120 s dan dapat disetel dari `CONFIG.orb`.
+- Kode memperlakukan screen camera sebagai viewport 480×270 dan membatasi camera ke bounds level.
+- `PauseScene` dan `GameOverScene` dibuat sebagai kelas placeholder, tanpa lifecycle atau kontrol yang terhubung.
+
+## 11. Masalah yang Diketahui
+
+Perbandingan dengan SPEC.MD:
+
+- Banyak folder dan sistem wajib masih tidak ada: enemy/object, registry, sprites, audio, partikel, HUD, debug overlay, dan adding-content docs.
+- Tidak ada Lever, Door, Crate, ImpactButton, BreakablePanel, Bumper, LaserGrid, Checkpoint, Goal, atau Collectible.
+- Tidak ada musuh, proyektil, laser, atau sistem kematian selain fall.
+- `R` reload berfungsi, tetapi F1/F2, panel tuning, step frame, dan teleport checkpoint belum diimplementasikan.
+- `Spiker`, `Turret`, dan efek agresif/mati tidak tersedia.
+- Kombinator combo tersedia sebagai counter/reset dasar tetapi tidak bertambah dari musuh yang dikalahkan karena musuh belum ada.
+- Sprite semua digambar langsung atau memakai bentuk Canvas; belum ada `Sprites.js` dan cache sprite.
+- Belum ada audio Web Audio atau musik.
+- Menu dan Pause/GameOver tidak membentuk alur pause/game-over lengkap.
+- Level belum mengikuti 10 bagian tutorial.
+- Lorong 1 tile untuk Orb belum divalidasi atau dibatasi khusus.
+- Kematian proyektil/hazard/crush belum memiliki implementasi.
+- Tes tunneling saat ini memastikan state finite dan batas kasar, bukan assert ketat bahwa batas tile tidak dilewati pada semua kecepatan maksimum.
+- Prediksi memiliki tes kesamaan untuk titik pertama; belum ada tes pantulan pertama end-to-end pada semua orientasi.
+- `Level.validate` menangani tile tetapi tidak memvalidasi keberadaan `PlayerStart`, target ID, atau tipe entity; pemeriksaan PlayerStart dilakukan di `PlayScene`.
+- Beberapa angka visual dan layout tetap berada di scene/renderer (misalnya y lantai visual 205/235), jadi tidak seluruh nilai UI berasal dari `config.js`.
+- Collision Orb memiliki beberapa lapisan clamp dan resolver; perilaku sudut padat masih perlu pengujian visual dan koreksi tambahan.
+
+## 12. Riwayat Perubahan
+
+- **Fase 1:** bootstrap HTML/Canvas, fixed-step game loop, scene manager, input, camera, RNG, EventBus, renderer dasar, menu, dan scene demo.
+- **Fase 2:** Level JSON, validator dasar, tipe tile, AABB tile collision, coyote time, jump buffer, lompat variabel, dan reload level.
+- **Fase 3:** mode Orb, bidikan mouse slingshot, slow-motion aim, prediksi lintasan, pantulan, sub-stepping, transform, air-shot, visual attack threshold, hit-stop, dan screen shake.
+- Dokumentasi ini ditulis berdasarkan kode yang ada saat ini dan tidak menganggap fitur SPEC.MD sebagai implementasi.
+
+### Bagian yang Tidak Bisa Dipastikan Sepenuhnya
+
+- Tidak ada bukti browser otomasi bahwa mouse dan keyboard bekerja di Chrome/Firefox terbaru pada pembukaan interaktif saat dokumentasi ini ditulis.
+- Stabilitas collision lingkaran pada sudut tile beruntun dan kecepatan maksimum belum dapat dipastikan hanya lewat tes saat ini.
+- Perilaku kamera pada level yang lebih pendek atau lebih sempit dari viewport perlu diuji visual.
+- Urutan enemy-free level dan batas bawah level membuat respawn fall sulit dipastikan konsisten pada semua posisi; belum ada kasus browser yang direkam.
