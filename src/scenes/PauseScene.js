@@ -1,13 +1,44 @@
 export class PauseScene {
-  constructor(game) {
+  constructor(game, previousScene = null) {
     this.game = game;
+    this.previousScene = previousScene;
   }
 
-  update() {}
+  enter() {
+    this.game.time.setTimeScale(this.game.config.time.defaultTimeScale);
+  }
 
-  render(ctx) {
+  update() {
+    if (this.game.input.wasPressed("pause")) {
+      if (this.previousScene) {
+        this.game.setScene(this.previousScene);
+      }
+      return;
+    }
+    if (this.game.input.wasPressed("reload")) {
+      this.previousScene?.cleanup?.();
+      import("./PlayScene.js").then(({ PlayScene }) => {
+        this.game.setScene(new PlayScene(this.game));
+      });
+    }
+  }
+
+  render(ctx, camera, alpha) {
+    this.previousScene?.render?.(ctx, camera, alpha);
     const { width, height } = this.game.config.display;
-    ctx.fillStyle = "rgba(16, 19, 24, 0.75)";
+    const theme = this.game.config.theme.warehouse;
+    ctx.save();
+    ctx.fillStyle = "rgba(16, 19, 24, 0.78)";
     ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = theme.player;
+    ctx.textAlign = "center";
+    ctx.font = "bold 20px monospace";
+    ctx.fillText("PAUSED", width / 2, height / 2 - 14);
+    ctx.fillStyle = theme.guide;
+    ctx.font = "10px monospace";
+    ctx.fillText("P / ESC: Resume  |  R: Restart Level", width / 2, height / 2 + 12);
+    ctx.restore();
   }
+
+  exit() {}
 }

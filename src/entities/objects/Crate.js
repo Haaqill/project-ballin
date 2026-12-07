@@ -1,6 +1,7 @@
 import { CONFIG } from "../../config.js";
 import { Entity } from "../Entity.js";
 import { moveAabb } from "../../physics/collision.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class Crate extends Entity {
   constructor({ id, x, y, props = {} }) {
@@ -29,6 +30,11 @@ export class Crate extends Entity {
   }
 
   render(ctx) {
+    const sprite = Sprites.get("crate");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
+      return;
+    }
     ctx.fillStyle = "#a6784b";
     ctx.fillRect(this.x, this.y, this.width, this.height);
     ctx.strokeStyle = "#d8b58b";

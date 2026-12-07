@@ -1,5 +1,6 @@
 import { CONFIG } from "../../config.js";
 import { Entity } from "../Entity.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class Bumper extends Entity {
   constructor({ id, x, y, props = {} }) {
@@ -36,6 +37,11 @@ export class Bumper extends Entity {
   }
 
   render(ctx) {
+    const sprite = Sprites.get("bumper");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
+      return;
+    }
     ctx.fillStyle = "#ff9d42";
     ctx.beginPath();
     ctx.arc(this.x + this.width / 2, this.y + this.height / 2, this.width / 2, 0, Math.PI * 2);

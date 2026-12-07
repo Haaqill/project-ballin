@@ -1,5 +1,6 @@
 import { CONFIG } from "../../config.js";
 import { Entity } from "../Entity.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class Collectible extends Entity {
   constructor({ id, x, y, props = {} }) {
@@ -28,6 +29,11 @@ export class Collectible extends Entity {
 
   render(ctx) {
     if (this.collected) return;
+    const sprite = Sprites.get("collectible");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x - 1), Math.round(this.y - 1));
+      return;
+    }
     ctx.fillStyle = "#70b7d2";
     ctx.beginPath();
     ctx.moveTo(this.x + 5, this.y);

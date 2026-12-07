@@ -1,6 +1,7 @@
 import { CONFIG } from "../config.js";
 import { getTileType } from "./TileTypes.js";
 import { createEntity, ENTITY_REGISTRY } from "../entities/registry.js";
+import { Sprites } from "../render/Sprites.js";
 
 export class Level {
   constructor(data) {
@@ -118,7 +119,10 @@ export class Level {
         if (!type || typeName === "empty") continue;
         const px = x * this.tileSize;
         const py = y * this.tileSize;
-        if (typeName === "solid") {
+        const sprite = Sprites.get(`tile_${typeName}`);
+        if (sprite) {
+          ctx.drawImage(sprite, px, py);
+        } else if (typeName === "solid") {
           ctx.fillStyle = "#34414a";
           ctx.fillRect(px, py, this.tileSize, this.tileSize);
           ctx.fillStyle = "#566774";
@@ -137,9 +141,9 @@ export class Level {
           ctx.fillRect(px, py + 6, this.tileSize, 4);
         }
       }
-      for (const entity of this.dynamicEntities) {
-        entity.render?.(ctx);
-      }
+    }
+    for (const entity of this.dynamicEntities) {
+      entity.render?.(ctx);
     }
   }
 }

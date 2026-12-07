@@ -1,5 +1,6 @@
 import { CONFIG } from "../../config.js";
 import { Entity } from "../Entity.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class Lever extends Entity {
   constructor({ id, x, y, props = {} }) {
@@ -25,6 +26,11 @@ export class Lever extends Entity {
   }
 
   render(ctx) {
+    const sprite = Sprites.get(this.active ? "lever_on" : "lever_off");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
+      return;
+    }
     ctx.fillStyle = "#d8dfe5";
     ctx.fillRect(this.x, this.y + this.height - 3, this.width, 3);
     ctx.strokeStyle = this.active ? "#70d68c" : "#ff9d42";

@@ -1,5 +1,6 @@
 import { CONFIG } from "../../config.js";
 import { Entity } from "../Entity.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class BreakablePanel extends Entity {
   constructor({ id, x, y, props = {} }) {
@@ -32,6 +33,11 @@ export class BreakablePanel extends Entity {
 
   render(ctx) {
     if (this.broken) return;
+    const sprite = Sprites.get("breakable_panel");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
+      return;
+    }
     ctx.fillStyle = "#7f93a0";
     ctx.fillRect(this.x, this.y, this.width, this.height);
     ctx.strokeStyle = "#d8dfe5";

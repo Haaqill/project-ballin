@@ -1,5 +1,6 @@
 import { CONFIG } from "../../config.js";
 import { Entity } from "../Entity.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class Goal extends Entity {
   constructor({ id, x, y, props = {} }) {
@@ -29,6 +30,11 @@ export class Goal extends Entity {
   }
 
   render(ctx) {
+    const sprite = Sprites.get("goal");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
+      return;
+    }
     ctx.fillStyle = this.reached ? "#70d68c" : "#ff9d42";
     ctx.fillRect(this.x + 2, this.y, 3, this.height);
     ctx.fillRect(this.x + 5, this.y + 4, 10, 8);

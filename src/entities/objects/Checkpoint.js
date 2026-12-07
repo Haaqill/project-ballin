@@ -1,5 +1,6 @@
 import { CONFIG } from "../../config.js";
 import { Entity } from "../Entity.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class Checkpoint extends Entity {
   constructor({ id, x, y, props = {} }) {
@@ -36,6 +37,11 @@ export class Checkpoint extends Entity {
   }
 
   render(ctx) {
+    const sprite = Sprites.get(this.active ? "checkpoint_on" : "checkpoint_off");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
+      return;
+    }
     ctx.fillStyle = this.active ? "#70d68c" : "#d8dfe5";
     ctx.fillRect(this.x, this.y, 3, this.height);
     ctx.fillStyle = this.active ? "#70d68c" : "#ff9d42";

@@ -1,5 +1,6 @@
 import { CONFIG } from "../../config.js";
 import { Entity } from "../Entity.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class ImpactButton extends Entity {
   constructor({ id, x, y, props = {} }) {
@@ -33,6 +34,11 @@ export class ImpactButton extends Entity {
   }
 
   render(ctx) {
+    const sprite = Sprites.get(this.active ? "impact_button_on" : "impact_button_off");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
+      return;
+    }
     ctx.fillStyle = this.active ? "#70d68c" : "#ff9d42";
     ctx.fillRect(this.x, this.y, this.width, this.height);
   }

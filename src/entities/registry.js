@@ -11,6 +11,7 @@ import { LaserGrid } from "./objects/LaserGrid.js";
 import { Checkpoint } from "./objects/Checkpoint.js";
 import { Goal } from "./objects/Goal.js";
 import { Collectible } from "./objects/Collectible.js";
+import { Terminal } from "./objects/Terminal.js";
 
 export const ENTITY_REGISTRY = Object.freeze({
   Roller,
@@ -26,6 +27,7 @@ export const ENTITY_REGISTRY = Object.freeze({
   Checkpoint,
   Goal,
   Collectible,
+  Terminal,
 });
 
 export function createEntity(data) {
@@ -33,5 +35,9 @@ export function createEntity(data) {
   if (!EntityClass) {
     throw new Error(`Unknown entity type '${data.type}'`);
   }
-  return new EntityClass(data);
+  const entity = new EntityClass(data);
+  if (!entity.type) {
+    entity.type = data.type;
+  }
+  return entity;
 }

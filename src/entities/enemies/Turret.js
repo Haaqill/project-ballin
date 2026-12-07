@@ -1,6 +1,7 @@
 import { CONFIG } from "../../config.js";
 import { Enemy } from "./Enemy.js";
 import { Projectile } from "./Projectile.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class Turret extends Enemy {
   constructor({ x, y, props = {} }) {
@@ -44,6 +45,11 @@ export class Turret extends Enemy {
   }
 
   render(ctx) {
+    const sprite = Sprites.get(this.dead ? "turret_dead" : "turret_active");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
+      return;
+    }
     super.render(ctx);
     ctx.fillStyle = this.dead ? "#9bab96" : "#ffb36b";
     ctx.fillRect(this.x + 4, this.y + 4, 6, 6);

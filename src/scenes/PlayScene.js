@@ -3,6 +3,8 @@ import { Level } from "../level/Level.js";
 import { Player } from "../entities/Player.js";
 import { computeLaunchVelocity, predictOrbTrajectory } from "../physics/step.js";
 import { DebugOverlay } from "../debug/DebugOverlay.js";
+import { Particles } from "../render/Particles.js";
+import { Hud } from "../render/Hud.js";
 
 export class PlayScene {
   constructor(game) {
@@ -11,12 +13,91 @@ export class PlayScene {
     this.player = null;
     this.loadingError = null;
     this.debugOverlay = new DebugOverlay();
+    this.particles = new Particles(game.rng);
+    this.hud = new Hud(game.bus);
     this.projectiles = [];
     this.deathTimer = 0;
     this.deathCause = null;
-    this.unsubscribeDeath = this.game.bus.on("player:died", (payload) => {
-      this.handleDeath(payload.cause ?? "unknown");
-    });
+    this.trailTimer = 0;
+    this.activeTerminalText = null;
+    this.unsubscribers = [
+      this.game.bus.on("player:died", (payload) => {
+        this.handleDeath(payload.cause ?? "unknown");
+      }),
+      this.game.bus.on("mode:changed", () => {
+        if (!this.player) return;
+        this.particles.emitBurst(
+          this.player.x + this.player.width / 2,
+          this.player.y + this.player.height / 2,
+          CONFIG.particles.transformCount,
+          "#d8dfe5",
+          75,
+          0.25,
+        );
+      }),
+      this.game.bus.on("enemy:defeated", ({ enemy }) => {
+        this.game.time.triggerHitStop(CONFIG.orb.hitStopDuration);
+        this.game.camera.shake();
+        if (enemy) {
+          this.particles.emitBurst(
+            enemy.x + enemy.width / 2,
+            enemy.y + enemy.height / 2,
+            CONFIG.particles.impactCount,
+            CONFIG.theme.warehouse.playerAccent,
+            110,
+            0.35,
+          );
+        }
+      }),
+      this.game.bus.on("panel:broken", () => {
+        this.game.time.triggerHitStop(CONFIG.orb.hitStopDuration);
+        this.game.camera.shake();
+        if (this.player) {
+          this.particles.emitBurst(
+            this.player.x + this.player.width / 2,
+            this.player.y + this.player.height / 2,
+            CONFIG.particles.impactCount,
+            "#9aa7af",
+            100,
+            0.3,
+          );
+        }
+      }),
+      this.game.bus.on("collectible:collected", () => {
+        if (this.player) {
+          this.particles.emitBurst(
+            this.player.x + this.player.width / 2,
+            this.player.y + this.player.height / 2,
+            8,
+            "#ffd166",
+            80,
+            0.3,
+          );
+        }
+      }),
+      this.game.bus.on("checkpoint:activated", () => {
+        if (this.player) {
+          this.particles.emitBurst(
+            this.player.x + this.player.width / 2,
+            this.player.y + this.player.height / 2,
+            8,
+            "#72d48f",
+            70,
+            0.3,
+          );
+        }
+      }),
+      this.game.bus.on("goal:reached", () => {
+        this.cleanup();
+        import("./GameOverScene.js").then(({ GameOverScene }) => {
+          this.game.setScene(new GameOverScene(this.game, {
+            won: true,
+            chips: this.hud.collectedIds.size,
+            totalChips: this.hud.totalCollectibles,
+          }));
+        });
+      }),
+    ];
     this.loadPromise = this.reloadLevel();
   }
 
@@ -43,6 +124,9 @@ export class PlayScene {
         bus: this.game.bus,
       });
       this.projectiles.length = 0;
+      this.particles.clear();
+      const totalChips = this.level.dynamicEntities.filter((e) => e.type === "Collectible").length;
+      this.hud.reset(totalChips || CONFIG.hud.totalCollectibles);
     } catch (error) {
       this.loadingError = error instanceof Error ? error.message : String(error);
     }
@@ -52,11 +136,21 @@ export class PlayScene {
     if (this.game.input.wasPressed("debug")) {
       this.debugOverlay.toggle();
     }
+    if (this.game.input.wasPressed("mute")) {
+      this.game.audio?.toggleMute();
+    }
+    if (this.game.input.wasPressed("pause") && !this.player?.isAiming) {
+      import("./PauseScene.js").then(({ PauseScene }) => {
+        this.game.setScene(new PauseScene(this.game, this));
+      });
+      return;
+    }
     if (this.game.input.wasPressed("reload")) {
       this.loadPromise = this.reloadLevel();
       return;
     }
     if (!this.level || !this.player) return;
+    this.particles.update(dt);
     if (this.deathTimer > 0) {
       this.deathTimer -= dt;
       if (this.deathTimer <= 0) {
@@ -65,6 +159,33 @@ export class PlayScene {
       return;
     }
     this.player.update(dt, this.game.input, this.level);
+    if (this.player.justJumped) {
+      this.game.audio?.play("jump");
+    }
+    if (this.player.justLanded) {
+      this.game.audio?.play("land");
+      this.particles.emitBurst(
+        this.player.x + this.player.width / 2,
+        this.player.y + this.player.height,
+        CONFIG.particles.dustCount,
+        "#9aa7af",
+        45,
+        0.22,
+      );
+    }
+    if (this.player.mode === "orb" && Math.hypot(this.player.vx, this.player.vy) >= CONFIG.orb.attackSpeedThreshold) {
+      this.trailTimer += dt;
+      if (this.trailTimer >= CONFIG.particles.trailInterval) {
+        this.trailTimer = 0;
+        this.particles.emitTrail(
+          this.player.x + this.player.radius,
+          this.player.y + this.player.radius,
+          CONFIG.theme.warehouse.playerAccent,
+        );
+      }
+    } else {
+      this.trailTimer = 0;
+    }
     this.updateEntities(dt);
     if (this.player.emergencyCorrection) {
       this.debugOverlay.recordWarning(
@@ -108,6 +229,17 @@ export class PlayScene {
     if (this.deathTimer > 0 || !this.player) return;
     this.deathCause = cause;
     this.deathTimer = CONFIG.death.respawnDelay;
+    if (this.player) {
+      this.particles.emitBurst(
+        this.player.x + this.player.width / 2,
+        this.player.y + this.player.height / 2,
+        CONFIG.particles.deathCount,
+        "#ff7b72",
+        130,
+        0.4,
+      );
+      this.game.camera.shake();
+    }
     this.game.bus.emit("player:died:accepted", { cause, respawnDelay: this.deathTimer });
   }
 
@@ -139,6 +271,7 @@ export class PlayScene {
 
   updateEntities(dt) {
     this.level.update(dt);
+    this.activeTerminalText = null;
     for (const entity of this.level.dynamicEntities) {
       if (entity.type === "Roller" || entity.type === "Spiker") {
         entity.update(dt, this.level, this.player, this.game.bus);
@@ -182,6 +315,11 @@ export class PlayScene {
         entity.update(dt, this.player, this.game.bus);
       } else if (entity.type === "Collectible") {
         entity.update(dt, this.player, this.game.bus);
+      } else if (entity.type === "Terminal") {
+        entity.update(this.player);
+        if (entity.active) {
+          this.activeTerminalText = entity.text;
+        }
       }
     }
 
@@ -294,10 +432,8 @@ export class PlayScene {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, CONFIG.display.width, CONFIG.display.height);
 
-    ctx.fillStyle = theme.far;
-    ctx.fillRect(0, 205, CONFIG.display.width, 65);
-    ctx.fillStyle = theme.near;
-    ctx.fillRect(0, 235, CONFIG.display.width, 35);
+    this.renderParallaxLayer(ctx, theme.far, CONFIG.parallax.farFactor, 160, 72, 26);
+    this.renderParallaxLayer(ctx, theme.near, CONFIG.parallax.nearFactor, 200, 52, 18);
 
     const cameraOffset = this.game.camera.getOffset(this.game.rng);
     ctx.save();
@@ -307,6 +443,7 @@ export class PlayScene {
     );
     this.level.render(ctx);
     this.renderProjectiles(ctx);
+    this.particles.render(ctx);
     this.player?.render(ctx, alpha);
     if (this.player?.mode === "orb" && this.player.isAiming && this.player.aimAnchor) {
       this.renderAimTrajectory(ctx);
@@ -317,28 +454,28 @@ export class PlayScene {
       this.renderAimDragIndicator(ctx);
     }
 
-    ctx.fillStyle = theme.guide;
-    ctx.font = "10px monospace";
-    ctx.textAlign = "left";
-    ctx.fillText("A/D: move | Space: jump | Q/Shift: transform", 8, 16);
-    if (this.player?.mode === "orb") {
-      ctx.fillStyle = this.player.combo > 0
-        ? CONFIG.theme.warehouse.playerAccent
-        : CONFIG.theme.warehouse.guide;
-      ctx.textAlign = "right";
-      ctx.fillText(`ORB | COMBO ${this.player.combo}`, CONFIG.display.width - 8, 16);
-    }
-    if (this.player?.transformFeedbackTimer > 0) {
-      ctx.fillStyle = "#ff7b72";
-      ctx.textAlign = "center";
-      ctx.fillText("No standing room or moving too fast", CONFIG.display.width / 2, 28);
-    }
+    this.hud.render(ctx, {
+      player: this.player,
+      muted: this.game.audio?.muted ?? false,
+      terminalText: this.activeTerminalText,
+    });
 
     this.debugOverlay.render(ctx, {
       player: this.player,
       camera: this.game.camera,
       timeScale: this.game.time.timeScale,
     });
+  }
+
+  renderParallaxLayer(ctx, color, factor, baseY, period, heightVar) {
+    const offset = Math.floor((this.game.camera.x * factor) % period);
+    ctx.fillStyle = color;
+    for (let x = -offset - period; x < CONFIG.display.width + period; x += period) {
+      const idx = Math.abs(Math.floor((x + this.game.camera.x * factor) / period));
+      const h = 40 + ((idx * 17) % heightVar);
+      ctx.fillRect(x, baseY - h, period - 8, h + CONFIG.display.height - baseY);
+      ctx.fillRect(x + 6, baseY - h - 10, 6, 10);
+    }
   }
 
   renderAimTrajectory(ctx) {
@@ -395,7 +532,13 @@ export class PlayScene {
     ctx.restore();
   }
 
-  exit() {
-    if (this.unsubscribeDeath) this.unsubscribeDeath();
+  cleanup() {
+    for (const unsub of this.unsubscribers) {
+      unsub();
+    }
+    this.unsubscribers = [];
+    this.hud.destroy();
   }
+
+  exit() {}
 }

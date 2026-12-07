@@ -1,5 +1,6 @@
 import { CONFIG } from "../../config.js";
 import { Entity } from "../Entity.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class Door extends Entity {
   constructor({ id, x, y, props = {} }) {
@@ -16,6 +17,11 @@ export class Door extends Entity {
   }
 
   render(ctx) {
+    const sprite = Sprites.get(this.open ? "door_open" : "door_closed");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y), this.width, this.height);
+      return;
+    }
     if (this.open) {
       ctx.fillStyle = "rgba(112, 182, 210, 0.25)";
     } else {

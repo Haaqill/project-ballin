@@ -1,6 +1,7 @@
 import { CONFIG } from "../../config.js";
 import { Enemy } from "./Enemy.js";
 import { moveAabb } from "../../physics/collision.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class Spiker extends Enemy {
   constructor({ x, y, props = {} }) {
@@ -35,6 +36,11 @@ export class Spiker extends Enemy {
   }
 
   render(ctx) {
+    const sprite = Sprites.get(this.dead ? "spiker_dead" : "spiker_active");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
+      return;
+    }
     super.render(ctx);
     ctx.fillStyle = this.dead ? "#9bab96" : "#ff9d42";
     for (let i = 0; i < 2; i += 1) {

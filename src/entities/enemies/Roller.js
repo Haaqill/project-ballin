@@ -1,6 +1,7 @@
 import { CONFIG } from "../../config.js";
 import { Enemy } from "./Enemy.js";
 import { moveAabb } from "../../physics/collision.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class Roller extends Enemy {
   constructor({ x, y, props = {} }) {
@@ -39,6 +40,11 @@ export class Roller extends Enemy {
   }
 
   render(ctx) {
+    const sprite = Sprites.get(this.dead ? "roller_dead" : "roller_active");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
+      return;
+    }
     super.render(ctx);
     ctx.fillStyle = this.dead ? "#9bab96" : "#ffb36b";
     ctx.beginPath();

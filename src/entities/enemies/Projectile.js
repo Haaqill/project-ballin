@@ -1,5 +1,6 @@
 import { CONFIG } from "../../config.js";
 import { Entity } from "../Entity.js";
+import { Sprites } from "../../render/Sprites.js";
 
 export class Projectile extends Entity {
   constructor({ x, y, vx = 0, vy = 0 }) {
@@ -36,6 +37,11 @@ export class Projectile extends Entity {
 
   render(ctx) {
     if (this.dead) return;
+    const sprite = Sprites.get("projectile");
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(this.x - 1), Math.round(this.y - 1));
+      return;
+    }
     ctx.fillStyle = "#ffd8a8";
     ctx.beginPath();
     ctx.arc(this.x + this.radius, this.y + this.radius, this.radius, 0, Math.PI * 2);

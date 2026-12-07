@@ -9,6 +9,7 @@ export class MenuScene {
 
   update(dt) {
     if (this.game.input.wasPressed("jump") || this.game.input.mouse.pressed) {
+      this.game.audio?.unlock();
       import("./PlayScene.js").then(({ PlayScene }) => {
         this.game.setScene(new PlayScene(this.game));
       });

@@ -102,7 +102,30 @@ export const CONFIG = Object.freeze({
     goalWidth: 18,
     goalHeight: 32,
     collectibleRadius: 5,
+    terminalWidth: 14,
+    terminalHeight: 20,
     interactionDistance: 24,
+  }),
+  audio: Object.freeze({
+    enabled: true,
+    masterVolume: 0.35,
+    muted: false,
+  }),
+  particles: Object.freeze({
+    maxCount: 160,
+    impactCount: 10,
+    deathCount: 18,
+    transformCount: 12,
+    dustCount: 5,
+    trailInterval: 0.025,
+  }),
+  hud: Object.freeze({
+    totalCollectibles: 3,
+    terminalPromptDistance: 36,
+  }),
+  parallax: Object.freeze({
+    farFactor: 0.25,
+    nearFactor: 0.55,
   }),
   theme: Object.freeze({
     warehouse: Object.freeze({
@@ -124,6 +147,8 @@ export const CONFIG = Object.freeze({
       interact: ["KeyE"],
       reload: ["KeyR"],
       cancel: ["Escape"],
+      pause: ["KeyP", "Escape"],
+      mute: ["KeyM"],
       debug: ["F1"],
       tuning: ["F2"],
       step: ["Period"],

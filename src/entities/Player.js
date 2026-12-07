@@ -2,6 +2,7 @@ import { CONFIG } from "../config.js";
 import { Entity } from "./Entity.js";
 import { stepBiped, stepOrb, computeLaunchVelocity } from "../physics/step.js";
 import { isSolidTile } from "../physics/collision.js";
+import { Sprites } from "../render/Sprites.js";
 
 export class Player extends Entity {
   constructor({ x, y, bus = null }) {
@@ -36,11 +37,17 @@ export class Player extends Entity {
     this.emergencyCorrection = false;
     this.solidInvariantViolation = null;
     this.checkpoint = null;
+    this.animTimer = 0;
+    this.justJumped = false;
+    this.justLanded = false;
   }
 
   update(dt, input, level) {
     this.prevX = this.x;
     this.prevY = this.y;
+    this.justJumped = false;
+    this.justLanded = false;
+    this.animTimer += dt;
     this.transformDelay = Math.max(0, this.transformDelay - dt);
     this.transformFeedbackTimer = Math.max(0, this.transformFeedbackTimer - dt);
 
@@ -53,12 +60,20 @@ export class Player extends Entity {
       return;
     }
 
+    const wasGround = this.ground;
+    const prevVy = this.vy;
     const next = stepBiped(this, {
       left: input.isHeld("left"),
       right: input.isHeld("right"),
       jumpPressed: input.wasPressed("jump"),
       jumpReleased: input.wasReleased("jump"),
     }, dt, level);
+    if (!wasGround && next.ground && prevVy > 40) {
+      this.justLanded = true;
+    }
+    if (wasGround && !next.ground && next.vy < 0) {
+      this.justJumped = true;
+    }
     this.x = next.x;
     this.y = next.y;
     this.vx = next.vx;
@@ -318,16 +333,28 @@ export class Player extends Entity {
       const cx = drawX + this.radius;
       const cy = drawY + this.radius;
       const speed = Math.hypot(this.vx, this.vy);
-      ctx.save();
-      ctx.shadowBlur = speed >= CONFIG.orb.attackSpeedThreshold ? 12 : 0;
-      ctx.shadowColor = CONFIG.theme.warehouse.playerAccent;
-      ctx.fillStyle = speed >= CONFIG.orb.attackSpeedThreshold
-        ? CONFIG.theme.warehouse.playerAccent
-        : CONFIG.theme.warehouse.player;
-      ctx.beginPath();
-      ctx.arc(Math.round(cx), Math.round(cy), this.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      const charged = speed >= CONFIG.orb.attackSpeedThreshold;
+      const sprite = Sprites.get(charged ? "orb_charged" : "orb_normal");
+      if (sprite) {
+        ctx.save();
+        if (charged) {
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = CONFIG.theme.warehouse.playerAccent;
+        }
+        ctx.drawImage(sprite, Math.round(drawX), Math.round(drawY));
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.shadowBlur = charged ? 12 : 0;
+        ctx.shadowColor = CONFIG.theme.warehouse.playerAccent;
+        ctx.fillStyle = charged
+          ? CONFIG.theme.warehouse.playerAccent
+          : CONFIG.theme.warehouse.player;
+        ctx.beginPath();
+        ctx.arc(Math.round(cx), Math.round(cy), this.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       if (this.transformFeedbackTimer > 0) {
         ctx.strokeStyle = "#ff7b72";
         ctx.strokeRect(
@@ -337,6 +364,19 @@ export class Player extends Entity {
           20,
         );
       }
+      return;
+    }
+    const frame = Math.floor(this.animTimer * 10) % 4;
+    const spriteName = this.state === "run"
+      ? "biped_run"
+      : this.state === "jump"
+        ? "biped_jump"
+        : this.state === "fall"
+          ? "biped_fall"
+          : "biped_idle";
+    const sprite = Sprites.get(spriteName, frame);
+    if (sprite) {
+      ctx.drawImage(sprite, Math.round(drawX), Math.round(drawY));
       return;
     }
     ctx.fillStyle = CONFIG.theme.warehouse.player;

@@ -10,10 +10,10 @@ Status kode saat ini:
 - **Fase 2 - tilemap dan Biped:** tersedia.
 - **Fase 3 - Orb dan transform:** tersedia sebagian.
 - **Fase 4 - musuh dan objek:** tersedia dalam bentuk prototipe terintegrasi.
-- **Fase 5 - Level 01 lengkap dan aset:** belum tersedia.
+- **Fase 5 - Level 01 lengkap dan aset:** tersedia (Sprites, Audio, Particles, HUD, parallax, Pause/Level Complete, Level 01 120×30 lengkap).
 - **Fase 6 - alat debug dan dokumentasi tambahan:** belum tersedia.
 
-Scene Menu dan Play aktif. Terdapat kelas Play, Pause, dan GameOver, tetapi PauseScene dan GameOverScene belum terhubung ke alur game. Level saat ini adalah `level_01.json` berukuran 60×17 tile yang berfungsi sebagai area pengujian fisika, bukan Level 01 tutorial lengkap dari spesifikasi.
+Scene Menu, Play, Pause, dan GameOver (Level Complete) aktif dan terhubung ke alur game. Level `level_01.json` berukuran 120×30 tile dengan 10 bagian tutorial lengkap sesuai spesifikasi.
 
 ## 2. Cara Menjalankan
 
@@ -53,13 +53,14 @@ Struktur yang benar-benar ada:
 - `src/entities/Player.js`: state Biped/Orb dan transform.
 - `src/entities/registry.js`: registry tipe musuh dan objek.
 - `src/entities/enemies/`: Enemy, Roller, Spiker, Turret, dan Projectile.
-- `src/entities/objects/`: Lever, Door, Crate, ImpactButton, BreakablePanel, Bumper, LaserGrid, Checkpoint, Goal, dan Collectible.
+- `src/entities/objects/`: Lever, Door, Crate, ImpactButton, BreakablePanel, Bumper, LaserGrid, Checkpoint, Goal, Collectible, dan Terminal.
 - `src/physics/collision.js`: helper AABB, lingkaran vs AABB, dan resolusi tile.
 - `src/physics/step.js`: fungsi simulasi Biped dan Orb serta prediksi lintasan Orb.
-- `src/level/`: Level, definisi tile, dan JSON level.
+- `src/level/`: Level, definisi tile, dan JSON level (`level_01.json` 120×30).
 - `src/scenes/`: Menu, Play, Pause, dan GameOver.
-- `src/render/Renderer.js`: pembungkus render Canvas.
-- `tests/physics.test.mjs`: tes Node.js untuk fisika dan validasi level.
+- `src/render/`: `Renderer.js`, `Sprites.js` (cache sprite prosedural), `Particles.js`, dan `Hud.js`.
+- `src/audio/Audio.js`: sintesis efek suara prosedural berbasis Web Audio API.
+- `tests/`: `physics.test.mjs`, `phase4.test.mjs`, dan `phase5.test.mjs`.
 - `docs/SPEC.MD`: spesifikasi proyek.
 - `README.md`: instruksi singkat dan kontrol yang sudah tersedia.
 
@@ -262,6 +263,7 @@ Perbandingan dengan SPEC.MD:
 - **Fase 2:** Level JSON, validator dasar, tipe tile, AABB tile collision, coyote time, jump buffer, lompat variabel, dan reload level.
 - **Fase 3:** mode Orb, bidikan mouse slingshot, slow-motion aim, prediksi lintasan, pantulan, sub-stepping, transform, air-shot, visual attack threshold, hit-stop, dan screen shake.
 - **Fase 4:** registry entity, Roller/Spiker/Turret dan Projectile, Lever/Door, Crate, ImpactButton, BreakablePanel, Bumper, LaserGrid, Checkpoint, Goal, dan Collectible. Penanganan kematian dan respawn terintegrasi ke PlayScene.
+- **Fase 5:** sprite prosedural ter-cache di `Sprites.js`, audio prosedural Web Audio di `Audio.js`, sistem partikel (`Particles.js`), `Hud.js`, `Terminal.js`, latar parallax 2-layer, alur `PauseScene`/`GameOverScene`, dan `level_01.json` (120×30, 10 bagian tutorial).
 - Dokumentasi ini ditulis berdasarkan kode yang ada saat ini dan tidak menganggap fitur SPEC.MD sebagai implementasi.
 
 ### Bagian yang Tidak Bisa Dipastikan Sepenuhnya
