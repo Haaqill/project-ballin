@@ -31,7 +31,7 @@
       "....................#.......................................",
       "............................................................",
       ".............#.................#............................",
-      "...^........#.................#.............................",
+      "............#.................#.............................",
       "##################################..........................",
       "##################################.........................."
     ]
@@ -41,7 +41,20 @@
       "type": "PlayerStart",
       "x": 48,
       "y": 224
-    }
+    },
+    { "type": "Roller", "x": 96, "y": 224, "props": { "range": 4 } },
+    { "type": "Spiker", "x": 144, "y": 224, "props": { "range": 3 } },
+    { "type": "Turret", "x": 192, "y": 224, "props": { "interval": 1.8 } },
+    { "type": "Lever", "id": "lever1", "x": 240, "y": 224, "props": { "target": "door1" } },
+    { "type": "Door", "id": "door1", "x": 256, "y": 224, "props": { "heightTiles": 2, "widthTiles": 1 } },
+    { "type": "ImpactButton", "id": "button1", "x": 280, "y": 224, "props": { "target": "door2" } },
+    { "type": "Door", "id": "door2", "x": 304, "y": 224, "props": { "heightTiles": 2, "widthTiles": 1 } },
+    { "type": "BreakablePanel", "id": "panel1", "x": 320, "y": 224 },
+    { "type": "Bumper", "id": "bumper1", "x": 352, "y": 208, "props": { "strength": 1 } },
+    { "type": "LaserGrid", "id": "laser1", "x": 368, "y": 208, "props": { "widthTiles": 2, "heightTiles": 1, "onTime": 0.8, "offTime": 1.2 } },
+    { "type": "Checkpoint", "id": "checkpoint1", "x": 416, "y": 224 },
+    { "type": "Collectible", "id": "chip1", "x": 432, "y": 208 },
+    { "type": "Goal", "id": "goal1", "x": 464, "y": 224 }
   ],
   "background": {
     "layers": ["gradient", "far", "near"]

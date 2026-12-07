@@ -11,6 +11,12 @@ export class PlayScene {
     this.player = null;
     this.loadingError = null;
     this.debugOverlay = new DebugOverlay();
+    this.projectiles = [];
+    this.deathTimer = 0;
+    this.deathCause = null;
+    this.unsubscribeDeath = this.game.bus.on("player:died", (payload) => {
+      this.handleDeath(payload.cause ?? "unknown");
+    });
     this.loadPromise = this.reloadLevel();
   }
 
@@ -36,6 +42,7 @@ export class PlayScene {
         y: start.y,
         bus: this.game.bus,
       });
+      this.projectiles.length = 0;
     } catch (error) {
       this.loadingError = error instanceof Error ? error.message : String(error);
     }
@@ -50,7 +57,15 @@ export class PlayScene {
       return;
     }
     if (!this.level || !this.player) return;
+    if (this.deathTimer > 0) {
+      this.deathTimer -= dt;
+      if (this.deathTimer <= 0) {
+        this.respawn();
+      }
+      return;
+    }
     this.player.update(dt, this.game.input, this.level);
+    this.updateEntities(dt);
     if (this.player.emergencyCorrection) {
       this.debugOverlay.recordWarning(
         `Emergency collision correction at (${this.player.x.toFixed(2)}, ${this.player.y.toFixed(2)})`,
@@ -76,7 +91,7 @@ export class PlayScene {
       });
     }
     if (this.player.y > this.level.pixelHeight + CONFIG.physics.tileSize) {
-      this.player.respawn(this.level, this.game.bus);
+      this.game.bus.emit("player:died", { cause: "fall", respawned: false });
     }
     this.game.camera.follow(this.player, dt);
     this.game.camera.x = Math.max(
@@ -87,6 +102,133 @@ export class PlayScene {
       0,
       Math.min(this.level.pixelHeight - this.game.camera.height, this.game.camera.y),
     );
+  }
+
+  handleDeath(cause) {
+    if (this.deathTimer > 0 || !this.player) return;
+    this.deathCause = cause;
+    this.deathTimer = CONFIG.death.respawnDelay;
+    this.game.bus.emit("player:died:accepted", { cause, respawnDelay: this.deathTimer });
+  }
+
+  respawn() {
+    if (this.player.checkpoint) {
+      this.player.applyCheckpoint(this.player.checkpoint);
+    } else {
+      const start = this.level.entities.find((entity) => entity.type === "PlayerStart");
+      if (start) {
+        this.player.mode = "biped";
+        this.player.state = "idle";
+        this.player.width = CONFIG.biped.width;
+        this.player.height = CONFIG.biped.height;
+        this.player.x = start.x;
+        this.player.y = start.y - this.player.height;
+        this.player.prevX = this.player.x;
+        this.player.prevY = this.player.y;
+      }
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.ground = false;
+      this.player.resting = false;
+      this.player.restCounter = 0;
+      this.player.cancelAim();
+    }
+    this.projectiles.length = 0;
+    this.deathCause = null;
+  }
+
+  updateEntities(dt) {
+    this.level.update(dt);
+    for (const entity of this.level.dynamicEntities) {
+      if (entity.type === "Roller" || entity.type === "Spiker") {
+        entity.update(dt, this.level, this.player, this.game.bus);
+      } else if (entity.type === "Turret") {
+        entity.update(dt, this.level, this.player, this.game.bus, this);
+      } else if (entity.type === "Lever") {
+        if (this.game.input.wasPressed("interact")) {
+          const cx = this.player.x + this.player.width / 2;
+          const cy = this.player.y + this.player.height / 2;
+          const ex = entity.x + entity.width / 2;
+          const ey = entity.y + entity.height / 2;
+          if (Math.hypot(cx - ex, cy - ey) <= CONFIG.objects.interactionDistance) {
+            entity.interact(this.player, this.game.bus, this.level);
+          }
+        }
+      } else if (entity.type === "Crate") {
+        entity.update(dt, this.level);
+        if (this.game.input.isHeld("interact") && this.player.mode === "biped") {
+          const overlap = (
+            this.player.x < entity.x + entity.width &&
+            this.player.x + this.player.width > entity.x &&
+            this.player.y < entity.y + entity.height &&
+            this.player.y + this.player.height > entity.y
+          );
+          if (overlap) {
+            const direction = this.game.input.isHeld("right") ? 1 : this.game.input.isHeld("left") ? -1 : 0;
+            if (direction !== 0) entity.push(direction, this.level);
+          }
+        }
+      } else if (entity.type === "ImpactButton") {
+        entity.update(dt, this.player, this.level, this.game.bus);
+      } else if (entity.type === "BreakablePanel") {
+        entity.update(dt, this.player, this.game.bus);
+      } else if (entity.type === "Bumper") {
+        entity.update(dt, this.player);
+      } else if (entity.type === "LaserGrid") {
+        entity.update(dt, this.player, this.game.bus);
+      } else if (entity.type === "Checkpoint") {
+        entity.update(dt, this.player, this.game.bus);
+      } else if (entity.type === "Goal") {
+        entity.update(dt, this.player, this.game.bus);
+      } else if (entity.type === "Collectible") {
+        entity.update(dt, this.player, this.game.bus);
+      }
+    }
+
+    for (const projectile of this.projectiles) {
+      projectile.update(dt, this.level, this.player, this.game.bus);
+    }
+    this.projectiles = this.projectiles.filter((projectile) => !projectile.dead);
+
+    this.checkTileHazards();
+  }
+
+  checkTileHazards() {
+    const left = Math.floor(this.player.x / CONFIG.physics.tileSize);
+    const right = Math.floor((this.player.x + this.player.width - CONFIG.physics.epsilon) / CONFIG.physics.tileSize);
+    const top = Math.floor(this.player.y / CONFIG.physics.tileSize);
+    const bottom = Math.floor((this.player.y + this.player.height - CONFIG.physics.epsilon) / CONFIG.physics.tileSize);
+    for (let ty = top; ty <= bottom; ty += 1) {
+      for (let tx = left; tx <= right; tx += 1) {
+        const tile = this.level.getTile(tx, ty);
+        if (tile === "spike" || tile === "electric") {
+          this.game.bus.emit("player:died", { cause: "hazard", respawned: false, hazard: tile });
+          return;
+        }
+        if (tile === "solid") {
+          const tileX = tx * CONFIG.physics.tileSize;
+          const tileY = ty * CONFIG.physics.tileSize;
+          const strictOverlap = (
+            this.player.x < tileX + CONFIG.physics.tileSize &&
+            this.player.x + this.player.width > tileX &&
+            this.player.y < tileY + CONFIG.physics.tileSize &&
+            this.player.y + this.player.height > tileY
+          );
+          if (strictOverlap) {
+            const onFloor = Math.abs(this.player.y + this.player.height - tileY) < CONFIG.physics.epsilon;
+            if (!onFloor) {
+              this.game.bus.emit("player:died", { cause: "crush", respawned: false });
+              return;
+            }
+          }
+        }
+
+      }
+    }
+  }
+
+  renderProjectiles(ctx) {
+    for (const projectile of this.projectiles) projectile.render(ctx);
   }
 
   updateOrbInput() {
@@ -164,6 +306,7 @@ export class PlayScene {
       Math.round(-this.game.camera.y + cameraOffset.y),
     );
     this.level.render(ctx);
+    this.renderProjectiles(ctx);
     this.player?.render(ctx, alpha);
     if (this.player?.mode === "orb" && this.player.isAiming && this.player.aimAnchor) {
       this.renderAimTrajectory(ctx);
@@ -252,5 +395,7 @@ export class PlayScene {
     ctx.restore();
   }
 
-  exit() {}
+  exit() {
+    if (this.unsubscribeDeath) this.unsubscribeDeath();
+  }
 }

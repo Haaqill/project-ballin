@@ -35,6 +35,7 @@ export class Player extends Entity {
     this.contactTiles = [];
     this.emergencyCorrection = false;
     this.solidInvariantViolation = null;
+    this.checkpoint = null;
   }
 
   update(dt, input, level) {
@@ -277,6 +278,37 @@ export class Player extends Entity {
     this.jumpBuffer = 0;
     this.cancelAim();
     bus.emit("player:died", { cause: "fall", respawned: true });
+  }
+
+  applyCheckpoint(checkpoint) {
+    if (!checkpoint) return;
+    if (checkpoint.mode === "orb") {
+      this.mode = "orb";
+      this.state = "orb";
+      this.width = CONFIG.orb.diameter;
+      this.height = CONFIG.orb.diameter;
+      this.radius = CONFIG.orb.radius;
+      this.x = checkpoint.orbX ?? checkpoint.x;
+      this.y = checkpoint.orbY ?? (checkpoint.y - CONFIG.orb.diameter);
+    } else {
+      this.mode = "biped";
+      this.state = "idle";
+      this.width = CONFIG.biped.width;
+      this.height = CONFIG.biped.height;
+      this.x = checkpoint.x;
+      this.y = checkpoint.y - CONFIG.biped.height;
+      this.radius = CONFIG.orb.radius;
+    }
+    this.prevX = this.x;
+    this.prevY = this.y;
+    this.vx = 0;
+    this.vy = 0;
+    this.ground = false;
+    this.resting = false;
+    this.restCounter = 0;
+    this.isAiming = false;
+    this.aimAnchor = null;
+    this.aimMouse = null;
   }
 
   render(ctx, alpha = 1) {

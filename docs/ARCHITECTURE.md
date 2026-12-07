@@ -9,7 +9,7 @@ Status kode saat ini:
 - **Fase 1 - fondasi:** tersedia.
 - **Fase 2 - tilemap dan Biped:** tersedia.
 - **Fase 3 - Orb dan transform:** tersedia sebagian.
-- **Fase 4 - musuh dan objek:** belum tersedia.
+- **Fase 4 - musuh dan objek:** tersedia dalam bentuk prototipe terintegrasi.
 - **Fase 5 - Level 01 lengkap dan aset:** belum tersedia.
 - **Fase 6 - alat debug dan dokumentasi tambahan:** belum tersedia.
 
@@ -51,6 +51,9 @@ Struktur yang benar-benar ada:
 - `src/core/`: loop/scene manager, input, EventBus, waktu, kamera, dan RNG.
 - `src/entities/Entity.js`: base entity dengan posisi, ukuran, kecepatan, tag, dan metode kosong untuk update/render.
 - `src/entities/Player.js`: state Biped/Orb dan transform.
+- `src/entities/registry.js`: registry tipe musuh dan objek.
+- `src/entities/enemies/`: Enemy, Roller, Spiker, Turret, dan Projectile.
+- `src/entities/objects/`: Lever, Door, Crate, ImpactButton, BreakablePanel, Bumper, LaserGrid, Checkpoint, Goal, dan Collectible.
 - `src/physics/collision.js`: helper AABB, lingkaran vs AABB, dan resolusi tile.
 - `src/physics/step.js`: fungsi simulasi Biped dan Orb serta prediksi lintasan Orb.
 - `src/level/`: Level, definisi tile, dan JSON level.
@@ -88,7 +91,7 @@ Reload level menggunakan tombol `R` akan memanggil ulang `PlayScene.reloadLevel(
 - Konfigurasi nomor dan palet Warehouse terpusat di `CONFIG`.
 - Base `Entity` dan hook `abilities = []` pada `Player` disediakan untuk ekstensi.
 - EventBus tersedia dan dipakai untuk beberapa event aktual; tidak ada subscriber sistem saat ini.
-- Tidak ada registry enemy/object dan Level belum membuat entity berdasarkan `registry.js`, karena file tersebut belum ada.
+- `ENTITY_REGISTRY` mendefinisikan tipe musuh dan objek yang dapat dibuat dari Level JSON.
 
 ## 6. Sistem Inti
 
@@ -157,8 +160,16 @@ Event aktual yang dipancarkan kode:
 | `orb:launched` | `{ vx, vy }` | `PlayScene.updateOrbInput()` |
 | `orb:impact` | `{ speed }` | `PlayScene.update()` |
 | `player:died` | `{ cause: "fall", respawned: true }` | `Player.respawn()` |
+| `enemy:defeated` | `{ type, enemy }` | `Enemy.defeat()` |
+| `lever:changed` | `{ id, target, active }` | `Lever.interact()` |
+| `impact-button:activated` | `{ id, target }` | `ImpactButton.update()` |
+| `panel:broken` | `{ id }` | `BreakablePanel.update()` |
+| `checkpoint:activated` | `{ id, mode }` | `Checkpoint.update()` |
+| `goal:reached` | `{ id }` | `Goal.update()` |
+| `collectible:collected` | `{ id }` | `Collectible.update()` |
+| `player:died:accepted` | `{ cause, respawnDelay }` | `PlayScene.handleDeath()` |
 
-Belum ada `bus.on(...)` dalam kode saat ini. Jadi EventBus belum mengubah state atau pengiriman efek melalui subscriber; event baru dipancarkan tetapi tidak digunakan sebagai callback lintas sistem.
+`PlayScene` berlangganan `player:died` untuk menjadwalkan respawn singkat. Sistem lain saat ini belum memakai subscriber sebagai dependency wajib; event musuh, objek, dan kematian tetap tersedia melalui EventBus.
 
 ## 8. Format Level
 
@@ -190,21 +201,25 @@ Validator `Level.validate(...)` memeriksa:
 - tipe tile termasuk `empty`, `solid`, `spike`, atau `electric`;
 - `entities` berupa array.
 
-Entity saat ini hanya dicari melalui tipe literal `PlayerStart`. Tidak ada validasi tipe entity khusus atau target ID; belum ada entity registry.
+`PlayerStart` diperlakukan sebagai entity khusus dan tidak dibuat melalui registry. Semua tipe lain harus terdaftar di `ENTITY_REGISTRY`; Level membuat instance saat konstruksi.
+
+Entity dapat menyertakan `id` dan `props.target`. Level memvalidasi bahwa target ID yang dirujuk ada di daftar entity; ini digunakan untuk Lever/ImpactButton → Door.
 
 Level `level_01.json` berisi platform pengujian, satu marker `PlayerStart`, dan tile solid/spike. Belum memiliki 120×30 tile dan urutan tutorial dari spesifikasi.
 
 ## 9. Tabel Aturan Kematian
 
-Hanya kematian jatuh yang ada di implementasi. `Player.respawn()` mengirim event dengan sebab `fall` dan mengembalikan pemain ke `PlayerStart`.
+`PlayScene` menangani `player:died` dan menjadwalkan respawn selama jeda singkat. Pemain kembali ke checkpoint aktif dan mempertahankan mode saat checkpoint diaktifkan; jika belum ada checkpoint, kembali ke `PlayerStart` dengan mode Biped.
+
+Musuh dan objek yang aktif diperbarui oleh `PlayScene` dari daftar entity dinamis Level.
 
 | Penyebab | Biped | Orb | Status kode |
 |---|---|---|---|
-| Sentuh musuh | — | — | Musuh belum ada |
-| Proyektil | — | — | Proyektil belum ada |
-| Laser, listrik, duri, asam | Tidak | Tidak | Tile didefinisikan dan dirender, tetapi belum memberikan damage |
+| Sentuh musuh | Mati | Kebal; musuh kalah bila kecepatan Orb ≥ ambang serang | Roller, Spiker, dan Turret |
+| Proyektil | Mati | Mati | Turret membuat `Projectile` |
+| Laser, listrik, duri, asam | Mati | Mati | Laser aktif dan spike/electric tile mendukung hazard |
 | Jatuh ke jurang | Mati dan respawn | Mati dan respawn | Implementasi umum setelah pemain melewati batas bawah level |
-| Remuk/platform menghimpit | — | — | Belum ada |
+| Remuk/platform menghimpit | Mati | Mati | Pemeriksaan overlap solid umum tersedia, belum ada platform bergerak penghimpit |
 
 Tile spike dan electric memiliki flag `hazard: true` di `TileTypes.js`, tetapi tidak ada pengecekan overlap atau pemanggilan kematian pada level saat ini.
 
@@ -225,18 +240,16 @@ Tile spike dan electric memiliki flag `hazard: true` di `TileTypes.js`, tetapi t
 
 Perbandingan dengan SPEC.MD:
 
-- Banyak folder dan sistem wajib masih tidak ada: enemy/object, registry, sprites, audio, partikel, HUD, debug overlay, dan adding-content docs.
-- Tidak ada Lever, Door, Crate, ImpactButton, BreakablePanel, Bumper, LaserGrid, Checkpoint, Goal, atau Collectible.
-- Tidak ada musuh, proyektil, laser, atau sistem kematian selain fall.
+- Sistem musuh/objek Fase 4 tersedia sebagai class data-driven, tetapi aset visual masih bentuk Canvas sederhana.
+- Belum ada folder sistem sprite, audio, partikel, HUD, atau dokumen `ADDING_CONTENT.md`.
+- Musuh/objek tidak ditambahkan secara penuh ke desain tutorial Level 01; level JSON saat ini hanya berisi sampel smoke-test untuk sebagian tipe.
 - `R` reload berfungsi, tetapi F1/F2, panel tuning, step frame, dan teleport checkpoint belum diimplementasikan.
-- `Spiker`, `Turret`, dan efek agresif/mati tidak tersedia.
 - Kombinator combo tersedia sebagai counter/reset dasar tetapi tidak bertambah dari musuh yang dikalahkan karena musuh belum ada.
 - Sprite semua digambar langsung atau memakai bentuk Canvas; belum ada `Sprites.js` dan cache sprite.
 - Belum ada audio Web Audio atau musik.
 - Menu dan Pause/GameOver tidak membentuk alur pause/game-over lengkap.
 - Level belum mengikuti 10 bagian tutorial.
 - Lorong 1 tile untuk Orb belum divalidasi atau dibatasi khusus.
-- Kematian proyektil/hazard/crush belum memiliki implementasi.
 - Tes tunneling saat ini memastikan state finite dan batas kasar, bukan assert ketat bahwa batas tile tidak dilewati pada semua kecepatan maksimum.
 - Prediksi memiliki tes kesamaan untuk titik pertama; belum ada tes pantulan pertama end-to-end pada semua orientasi.
 - `Level.validate` menangani tile tetapi tidak memvalidasi keberadaan `PlayerStart`, target ID, atau tipe entity; pemeriksaan PlayerStart dilakukan di `PlayScene`.
@@ -248,6 +261,7 @@ Perbandingan dengan SPEC.MD:
 - **Fase 1:** bootstrap HTML/Canvas, fixed-step game loop, scene manager, input, camera, RNG, EventBus, renderer dasar, menu, dan scene demo.
 - **Fase 2:** Level JSON, validator dasar, tipe tile, AABB tile collision, coyote time, jump buffer, lompat variabel, dan reload level.
 - **Fase 3:** mode Orb, bidikan mouse slingshot, slow-motion aim, prediksi lintasan, pantulan, sub-stepping, transform, air-shot, visual attack threshold, hit-stop, dan screen shake.
+- **Fase 4:** registry entity, Roller/Spiker/Turret dan Projectile, Lever/Door, Crate, ImpactButton, BreakablePanel, Bumper, LaserGrid, Checkpoint, Goal, dan Collectible. Penanganan kematian dan respawn terintegrasi ke PlayScene.
 - Dokumentasi ini ditulis berdasarkan kode yang ada saat ini dan tidak menganggap fitur SPEC.MD sebagai implementasi.
 
 ### Bagian yang Tidak Bisa Dipastikan Sepenuhnya

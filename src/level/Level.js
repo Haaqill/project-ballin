@@ -1,5 +1,6 @@
 import { CONFIG } from "../config.js";
 import { getTileType } from "./TileTypes.js";
+import { createEntity, ENTITY_REGISTRY } from "../entities/registry.js";
 
 export class Level {
   constructor(data) {
@@ -10,6 +11,17 @@ export class Level {
     this.legend = data.tiles.legend;
     this.rows = data.tiles.rows;
     this.entities = data.entities ?? [];
+    this.dynamicEntities = [];
+    this.electricActive = true;
+    this.electricTimer = 0;
+    for (const entityData of this.entities) {
+      if (entityData.type === "PlayerStart") continue;
+      if (!ENTITY_REGISTRY[entityData.type]) {
+        throw new Error(`Level validation failed: unknown entity type '${entityData.type}'`);
+      }
+      this.dynamicEntities.push(createEntity(entityData));
+    }
+    this.validateEntityTargets();
     this.pixelWidth = this.size.w * this.tileSize;
     this.pixelHeight = this.size.h * this.tileSize;
   }
@@ -51,12 +63,51 @@ export class Level {
     }
   }
 
+  validateEntityTargets() {
+    const ids = new Set(
+      this.dynamicEntities
+        .map((entity) => entity.id)
+        .filter((id) => id !== undefined),
+    );
+    for (const entity of this.dynamicEntities) {
+      if (entity.target && !ids.has(entity.target)) {
+        throw new Error(`Level validation failed: target id '${entity.target}' was not found`);
+      }
+    }
+  }
+
   getTile(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= this.size.w || ty >= this.size.h) {
       return "solid";
     }
+    const px = tx * this.tileSize;
+    const py = ty * this.tileSize;
+    for (const entity of this.dynamicEntities) {
+      if (entity.type === "Door" && !entity.open &&
+        px < entity.x + entity.width &&
+        px + this.tileSize > entity.x &&
+        py < entity.y + entity.height &&
+        py + this.tileSize > entity.y) {
+        return "solid";
+      }
+      if ((entity.type === "Crate" || (entity.type === "BreakablePanel" && !entity.broken)) &&
+        px < entity.x + entity.width &&
+        px + this.tileSize > entity.x &&
+        py < entity.y + entity.height &&
+        py + this.tileSize > entity.y) {
+        return "solid";
+      }
+    }
     const symbol = this.rows[ty][tx];
-    return this.legend[symbol];
+    const tile = this.legend[symbol];
+    if (tile === "electric" && !this.electricActive) return "empty";
+    return tile;
+  }
+
+  update(dt) {
+    this.electricTimer += dt;
+    const cycle = 1.2;
+    this.electricActive = (this.electricTimer % cycle) < 0.8;
   }
 
   render(ctx) {
@@ -85,6 +136,9 @@ export class Level {
           ctx.fillStyle = "#70b7d2";
           ctx.fillRect(px, py + 6, this.tileSize, 4);
         }
+      }
+      for (const entity of this.dynamicEntities) {
+        entity.render?.(ctx);
       }
     }
   }
