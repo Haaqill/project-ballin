@@ -104,7 +104,7 @@ export const CONFIG = Object.freeze({
     collectibleRadius: 5,
     terminalWidth: 14,
     terminalHeight: 20,
-    interactionDistance: 24,
+    interactionDistance: 32,
   }),
   audio: Object.freeze({
     enabled: true,
@@ -150,8 +150,12 @@ export const CONFIG = Object.freeze({
       pause: ["KeyP", "Escape"],
       mute: ["KeyM"],
       debug: ["F1"],
-      tuning: ["F2"],
+      debugHitboxes: ["F2"],
+      debugGodMode: ["F3"],
+      debugCheckpoint: ["F4"],
+      tuning: ["F6"],
       step: ["Period"],
     }),
   }),
+  levels: Object.freeze(["level_01.json", "level_02.json"]),
 });

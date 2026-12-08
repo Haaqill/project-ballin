@@ -3,12 +3,30 @@ import { CONFIG } from "../config.js";
 export class DebugOverlay {
   constructor() {
     this.enabled = false;
+    this.showHitboxes = false;
+    this.godMode = false;
+    this.fps = 0;
     this.warnings = [];
     this.maxWarnings = 4;
   }
 
   toggle() {
     this.enabled = !this.enabled;
+  }
+
+  toggleHitboxes() {
+    this.showHitboxes = !this.showHitboxes;
+  }
+
+  toggleGodMode() {
+    this.godMode = !this.godMode;
+  }
+
+  updateFps(dt) {
+    if (dt > 0) {
+      const instant = 1 / dt;
+      this.fps = this.fps === 0 ? instant : this.fps * 0.9 + instant * 0.1;
+    }
   }
 
   recordWarning(message) {
@@ -22,10 +40,37 @@ export class DebugOverlay {
     }
   }
 
-  render(ctx, { player, camera, timeScale }) {
+  render(ctx, { player, camera, timeScale, level, projectiles }) {
     if (!this.enabled || !player) return;
 
     ctx.save();
+
+    // Optional entity hitbox visualization (F2).
+    if (this.showHitboxes && level) {
+      const camX = camera?.x ?? 0;
+      const camY = camera?.y ?? 0;
+      const entities = level.dynamicEntities ?? [];
+      ctx.lineWidth = 1;
+      ctx.font = "7px monospace";
+      ctx.textAlign = "left";
+      for (const e of entities) {
+        if (e.active === false) continue;
+        const ex = Math.round(e.x - camX);
+        const ey = Math.round(e.y - camY);
+        const ew = e.width ?? (e.radius ? e.radius * 2 : 12);
+        const eh = e.height ?? (e.radius ? e.radius * 2 : 12);
+        ctx.strokeStyle = e.tags?.includes("enemy") ? "#ff7b72" : "#7ee787";
+        ctx.strokeRect(ex, ey, ew, eh);
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.fillText(e.type ?? "?", ex, ey - 2);
+      }
+      if (Array.isArray(projectiles)) {
+        ctx.strokeStyle = "#ffa657";
+        for (const p of projectiles) {
+          ctx.strokeRect(Math.round(p.x - camX), Math.round(p.y - camY), p.width ?? 6, p.height ?? 6);
+        }
+      }
+    }
 
     // Draw velocity vector and last collision normal around player in screen space.
     const cx = (player.mode === "orb" ? player.x + player.radius : player.x + player.width / 2) - (camera?.x ?? 0);
@@ -67,7 +112,9 @@ export class DebugOverlay {
     }
 
     // Info panel.
+    const entityCount = level?.dynamicEntities?.filter((e) => e.active !== false).length ?? 0;
     const lines = [
+      `FPS: ${this.fps.toFixed(0)} | ENT: ${entityCount} | HITBOX(F2): ${this.showHitboxes ? "ON" : "OFF"} | GOD(F3): ${this.godMode ? "ON" : "OFF"}`,
       `MODE: ${player.mode} (${player.state}) | tScale: ${timeScale.toFixed(2)}`,
       `POS: (${player.x.toFixed(2)}, ${player.y.toFixed(2)})`,
       `VEL: (${player.vx.toFixed(1)}, ${player.vy.toFixed(1)}) | spd: ${Math.hypot(player.vx, player.vy).toFixed(1)}`,

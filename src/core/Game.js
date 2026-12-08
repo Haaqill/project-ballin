@@ -66,7 +66,9 @@ export class Game {
     const alpha = this.fixedStep > 0 ? this.accumulator / this.fixedStep : 1;
     this.camera.update(frameDelta, this.rng);
     this.renderer.render(this.currentScene, this.camera, alpha);
-    this.input.endFrame();
+    if (updateCount > 0) {
+      this.input.endFrame();
+    }
     requestAnimationFrame((nextTimestamp) => this.frame(nextTimestamp));
   }
 }

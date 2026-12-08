@@ -8,10 +8,10 @@ Status kode saat ini:
 
 - **Fase 1 - fondasi:** tersedia.
 - **Fase 2 - tilemap dan Biped:** tersedia.
-- **Fase 3 - Orb dan transform:** tersedia sebagian.
-- **Fase 4 - musuh dan objek:** tersedia dalam bentuk prototipe terintegrasi.
-- **Fase 5 - Level 01 lengkap dan aset:** tersedia (Sprites, Audio, Particles, HUD, parallax, Pause/Level Complete, Level 01 120×30 lengkap).
-- **Fase 6 - alat debug dan dokumentasi tambahan:** belum tersedia.
+- **Fase 3 - Orb dan transform:** tersedia.
+- **Fase 4 - musuh dan objek:** tersedia.
+- **Fase 5 - Level 01 lengkap dan aset:** tersedia (Sprites, Audio, Particles, HUD, parallax, Pause/Level Complete, Level 01 120×30 dan Level 02 60×20).
+- **Fase 6 - alat debug dan dokumentasi tambahan:** tersedia (`DebugOverlay` F1–F4, FPS, hitbox entitas, god mode, warp checkpoint, dan progresi multi-level).
 
 Scene Menu, Play, Pause, dan GameOver (Level Complete) aktif dan terhubung ke alur game. Level `level_01.json` berukuran 120×30 tile dengan 10 bagian tutorial lengkap sesuai spesifikasi.
 
@@ -39,7 +39,7 @@ Kontrol saat ini:
 - Reload level: `R`.
 - Memulai demo: `Space` atau klik kiri.
 - Bidik Orb: tahan klik kiri di mana saja (mengambil anchor di ruang layar internal 480×270), tarik ke arah berlawanan dari target, lalu lepaskan. Klik kanan atau `Esc` membatalkan bidikan.
-- Debug overlay: `F1`.
+- Debug overlay: `F1` (toggle), `F2` (hitbox entitas), `F3` (god mode), `F4` (warp checkpoint/goal).
 
 ## 3. Struktur Folder
 

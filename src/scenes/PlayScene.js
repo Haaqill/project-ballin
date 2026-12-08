@@ -7,8 +7,9 @@ import { Particles } from "../render/Particles.js";
 import { Hud } from "../render/Hud.js";
 
 export class PlayScene {
-  constructor(game) {
+  constructor(game, levelIndex = 0) {
     this.game = game;
+    this.levelIndex = levelIndex;
     this.level = null;
     this.player = null;
     this.loadingError = null;
@@ -89,6 +90,11 @@ export class PlayScene {
       }),
       this.game.bus.on("goal:reached", () => {
         this.cleanup();
+        const nextIndex = this.levelIndex + 1;
+        if (nextIndex < CONFIG.levels.length) {
+          this.game.setScene(new PlayScene(this.game, nextIndex));
+          return;
+        }
         import("./GameOverScene.js").then(({ GameOverScene }) => {
           this.game.setScene(new GameOverScene(this.game, {
             won: true,
@@ -107,10 +113,11 @@ export class PlayScene {
 
   async reloadLevel() {
     this.loadingError = null;
+    const levelFile = CONFIG.levels[this.levelIndex] ?? "level_01.json";
     try {
-      const response = await fetch("./src/level/data/level_01.json", { cache: "no-store" });
+      const response = await fetch(`./src/level/data/${levelFile}`, { cache: "no-store" });
       if (!response.ok) {
-        throw new Error(`Unable to load level_01.json (HTTP ${response.status})`);
+        throw new Error(`Unable to load ${levelFile} (HTTP ${response.status})`);
       }
       const data = await response.json();
       this.level = new Level(data);
@@ -133,8 +140,25 @@ export class PlayScene {
   }
 
   update(dt) {
+    this.debugOverlay.updateFps(dt);
     if (this.game.input.wasPressed("debug")) {
       this.debugOverlay.toggle();
+    }
+    if (this.game.input.wasPressed("debugHitboxes")) {
+      this.debugOverlay.toggleHitboxes();
+    }
+    if (this.game.input.wasPressed("debugGodMode")) {
+      this.debugOverlay.toggleGodMode();
+    }
+    if (this.game.input.wasPressed("debugCheckpoint") && this.level && this.player) {
+      const targets = this.level.dynamicEntities.filter((e) => e.type === "Checkpoint" || e.type === "Goal");
+      const next = targets.find((e) => e.x > this.player.x + 16) ?? targets[0];
+      if (next) {
+        this.player.x = next.x;
+        this.player.y = next.y - this.player.height;
+        this.player.vx = 0;
+        this.player.vy = 0;
+      }
     }
     if (this.game.input.wasPressed("mute")) {
       this.game.audio?.toggleMute();
@@ -226,6 +250,7 @@ export class PlayScene {
   }
 
   handleDeath(cause) {
+    if (this.debugOverlay.godMode && cause !== "fall") return;
     if (this.deathTimer > 0 || !this.player) return;
     this.deathCause = cause;
     this.deathTimer = CONFIG.death.respawnDelay;
@@ -278,13 +303,17 @@ export class PlayScene {
       } else if (entity.type === "Turret") {
         entity.update(dt, this.level, this.player, this.game.bus, this);
       } else if (entity.type === "Lever") {
-        if (this.game.input.wasPressed("interact")) {
-          const cx = this.player.x + this.player.width / 2;
-          const cy = this.player.y + this.player.height / 2;
-          const ex = entity.x + entity.width / 2;
-          const ey = entity.y + entity.height / 2;
-          if (Math.hypot(cx - ex, cy - ey) <= CONFIG.objects.interactionDistance) {
-            entity.interact(this.player, this.game.bus, this.level);
+        const cx = this.player.x + this.player.width / 2;
+        const cy = this.player.y + this.player.height / 2;
+        const ex = entity.x + entity.width / 2;
+        const ey = entity.y + entity.height / 2;
+        const playerNear = Math.hypot(cx - ex, cy - ey) <= CONFIG.objects.interactionDistance;
+        const interactPressed = this.game.input.wasPressed("interact") || this.game.input.isHeld("interact");
+        if (!interactPressed) {
+          entity._interactLatch = false;
+        } else if (playerNear && !entity._interactLatch) {
+          if (entity.interact(this.player, this.game.bus, this.level)) {
+            entity._interactLatch = true;
           }
         }
       } else if (entity.type === "Crate") {
@@ -442,6 +471,7 @@ export class PlayScene {
       Math.round(-this.game.camera.y + cameraOffset.y),
     );
     this.level.render(ctx);
+    this.renderLeverPrompt(ctx);
     this.renderProjectiles(ctx);
     this.particles.render(ctx);
     this.player?.render(ctx, alpha);
@@ -464,7 +494,28 @@ export class PlayScene {
       player: this.player,
       camera: this.game.camera,
       timeScale: this.game.time.timeScale,
+      level: this.level,
+      projectiles: this.projectiles,
     });
+  }
+
+  renderLeverPrompt(ctx) {
+    if (!this.player || this.player.mode !== "biped" || !this.level) return;
+    const cx = this.player.x + this.player.width / 2;
+    const cy = this.player.y + this.player.height / 2;
+    for (const entity of this.level.dynamicEntities) {
+      if (entity.type !== "Lever") continue;
+      const ex = entity.x + entity.width / 2;
+      const ey = entity.y + entity.height / 2;
+      if (Math.hypot(cx - ex, cy - ey) <= CONFIG.objects.interactionDistance) {
+        ctx.fillStyle = "rgba(17, 21, 26, 0.85)";
+        ctx.fillRect(Math.round(ex - 7), Math.round(entity.y - 14), 14, 10);
+        ctx.fillStyle = "#f2cc60";
+        ctx.font = "8px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("[E]", Math.round(ex), Math.round(entity.y - 6));
+      }
+    }
   }
 
   renderParallaxLayer(ctx, color, factor, baseY, period, heightVar) {
