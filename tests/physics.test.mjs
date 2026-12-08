@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { overlapsAabb, moveAabb, circleOverlapsAabb } from "../src/physics/collision.js";
-import * as stepModule from "../src/physics/step.js";
-import { Level } from "../src/level/Level.js";
-import { Player } from "../src/entities/Player.js";
-import { CONFIG } from "../src/config.js";
+import { overlapsAabb, moveAabb, circleOverlapsAabb } from "../js/collision.js";
+import * as stepModule from "../js/step.js";
+import { Level } from "../js/Level.js";
+import { Player } from "../js/Player.js";
+import { CONFIG } from "../js/settings.js";
 
 const { stepBiped, stepOrb, predictOrbTrajectory } = stepModule;
 

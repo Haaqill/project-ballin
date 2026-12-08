@@ -43,43 +43,53 @@ Kontrol saat ini:
 
 ## 3. Struktur Folder
 
-Struktur yang benar-benar ada:
+Struktur root mengikuti susunan deployment:
 
-- `index.html`, `src/styles.css`: shell halaman dan Canvas.
-- `src/main.js`: bootstrap EventBus, Input, RNG, Time, Camera, Renderer, dan Game.
-- `src/config.js`: tuning dan palet tema saat ini.
-- `src/core/`: loop/scene manager, input, EventBus, waktu, kamera, dan RNG.
-- `src/entities/Entity.js`: base entity dengan posisi, ukuran, kecepatan, tag, dan metode kosong untuk update/render.
-- `src/entities/Player.js`: state Biped/Orb dan transform.
-- `src/entities/registry.js`: registry tipe musuh dan objek.
-- `src/entities/enemies/`: Enemy, Roller, Spiker, Turret, dan Projectile.
-- `src/entities/objects/`: Lever, Door, Crate, ImpactButton, BreakablePanel, Bumper, LaserGrid, Checkpoint, Goal, Collectible, dan Terminal.
-- `src/physics/collision.js`: helper AABB, lingkaran vs AABB, dan resolusi tile.
-- `src/physics/step.js`: fungsi simulasi Biped dan Orb serta prediksi lintasan Orb.
-- `src/level/`: Level, definisi tile, dan JSON level (`level_01.json` 120×30).
-- `src/scenes/`: Menu, Play, Pause, dan GameOver.
-- `src/render/`: `Renderer.js`, `Sprites.js` (cache sprite prosedural), `Particles.js`, dan `Hud.js`.
-- `src/audio/Audio.js`: sintesis efek suara prosedural berbasis Web Audio API.
+```text
+root/
+  index.html
+  assets/
+    audio/
+    images/
+    data/levels/       # JSON sumber
+  css/
+    styles.css
+  js/                  # seluruh modul JavaScript langsung di root js/
+    unitb-bootstrap.js
+    settings.js, Game.js, Player.js, PlayScene.js, ...
+  scripts/
+    build-level-modules.mjs
+```
+
+Struktur proyek:
+
+- `index.html`: shell halaman dan Canvas.
+- `css/styles.css`: stylesheet game.
+- `js/unitb-bootstrap.js`: bootstrap EventBus, Input, RNG, Time, Camera, Renderer, dan Game.
+- `js/settings.js`: tuning dan palet tema saat ini.
+- Semua file JavaScript game berada langsung di root `js/` tanpa subfolder. Isinya meliputi loop/input/kamera, fisika, entity dan objek, level, scene, renderer, audio, serta debug.
+- `scripts/build-level-modules.mjs`: generator modul level dari JSON sumber.
+- `assets/data/levels/`: JSON sumber level.
+- `assets/audio/` dan `assets/images/`: tempat aset audio/gambar eksternal jika ditambahkan; saat ini aset dibuat secara prosedural.
 - `tests/`: `physics.test.mjs`, `phase4.test.mjs`, dan `phase5.test.mjs`.
 - `docs/SPEC.MD`: spesifikasi proyek.
 - `README.md`: instruksi singkat dan kontrol yang sudah tersedia.
-
-- `src/debug/DebugOverlay.js`: overlay debug `F1` (posisi, kecepatan, vektor kecepatan, normal tabrakan terakhir, status `resting`, tile kontak, dan peringatan invarian).
+- Overlay debug menampilkan posisi, kecepatan, vektor kecepatan, normal tabrakan terakhir, status `resting`, tile kontak, dan peringatan invarian.
 
 ## 4. Alur Data
 
-1. `main.js` membuat dependency inti dan memulai `Game` dengan scene Menu.
+1. `unitb-bootstrap.js` membuat dependency inti dan memulai `Game` dengan scene Menu.
 2. `MenuScene` mengatur binding keyboard lalu membuat `PlayScene` setelah tombol jump ditekan atau mouse diklik.
-3. `PlayScene` mengambil JSON `level_01.json` dengan `fetch`, membuat `Level`, dan menemukan entity `PlayerStart`.
+3. `PlayScene` memuat modul runtime level relatif terhadap URL modulnya, membuat `Level`, dan menemukan entity `PlayerStart`.
 4. Setiap fixed tick, `Game` memanggil `PlayScene.update(dt)`.
 5. `PlayScene` meneruskan Input dan Level ke `Player.update(...)`.
-6. `Player` memanggil `stepBiped` atau `stepOrb` dari `physics/step.js`.
+6. `Player` memanggil `stepBiped` atau `stepOrb` dari `js/step.js`.
 7. Fungsi step mengubah state dan memanggil resolver collision; keduanya mengembalikan state baru.
 8. `PlayScene` memperbarui kamera, memproses aim mouse Orb, dan memicu hit-stop/screen shake.
 9. `Renderer` memanggil `scene.render(ctx, camera)`; render membaca state dan tidak menjalankan simulasi utama.
 10. `Level.render(...)` menggambar tile solid, spike, dan listrik secara langsung dengan Canvas.
 
-Reload level menggunakan tombol `R` akan memanggil ulang `PlayScene.reloadLevel()` dengan `cache: "no-store"`.
+Reload level menggunakan tombol `R` akan memanggil ulang `PlayScene.reloadLevel()`. JSON tetap menjadi format sumber level; `scripts/build-level-modules.mjs` menghasilkan modul JavaScript untuk runtime agar hosting yang menolak request `.json` (HTTP 403) tidak menghalangi pemuatan level. Jalankan generator setelah mengubah JSON dan sertakan folder `assets/`, `css/`, serta `js/` di ZIP dengan `index.html` di root.
 
 ## 5. Aturan Arsitektur
 
@@ -128,7 +138,7 @@ Nilai didasarkan pada `CONFIG.biped` dan `CONFIG.physics.gravity`.
 Orb berdiameter 10 px. Skema bidik menggunakan **anchor-relative drag** di ruang layar internal (480×270), bukan di ruang dunia atau relatif terhadap posisi bola:
 
 - Saat klik kiri ditekan (atau saat sudah ditahan ketika masuk air-shot), `aimAnchor` disimpan di koordinat layar internal.
-- Vektor tarikan `drag = currentMouse - aimAnchor` diteruskan ke fungsi murni `computeLaunchVelocity(drag, CONFIG)` di `src/physics/step.js`. Baik tembakan nyata maupun garis prediksi memanggil fungsi yang sama.
+- Vektor tarikan `drag = currentMouse - aimAnchor` diteruskan ke fungsi murni `computeLaunchVelocity(drag, CONFIG)` di `js/step.js`. Baik tembakan nyata maupun garis prediksi memanggil fungsi yang sama.
 - Arah tembakan berlawanan dengan `drag` (gaya slingshot), dengan kekuatan `min(|drag|, maxPullDistance) / maxPullDistance` dan kecepatan hingga 450 px/s. Tarikan di bawah `aimDeadZone` (4 px) membatalkan tembakan saat dilepas; klik kanan atau `Esc` membatalkan bidikan seketika.
 - Indikator tarikan (garis dari anchor ke kursor + bar kekuatan) digambar di ruang layar, sedangkan garis prediksi (8 titik, 6 fixed steps per titik) digambar mulai dari pusat Orb di ruang dunia.
 
@@ -174,7 +184,7 @@ Event aktual yang dipancarkan kode:
 
 ## 8. Format Level
 
-Level dimuat dari `src/level/data/level_01.json` dengan bentuk:
+Level sumber disimpan sebagai JSON di `assets/data/levels/level_01.json`; generator membuat `js/level_01.js` sebagai modul runtime dengan bentuk data yang sama:
 
 ```json
 {
@@ -254,7 +264,7 @@ Perbandingan dengan SPEC.MD:
 - Tes tunneling saat ini memastikan state finite dan batas kasar, bukan assert ketat bahwa batas tile tidak dilewati pada semua kecepatan maksimum.
 - Prediksi memiliki tes kesamaan untuk titik pertama; belum ada tes pantulan pertama end-to-end pada semua orientasi.
 - `Level.validate` menangani tile tetapi tidak memvalidasi keberadaan `PlayerStart`, target ID, atau tipe entity; pemeriksaan PlayerStart dilakukan di `PlayScene`.
-- Beberapa angka visual dan layout tetap berada di scene/renderer (misalnya y lantai visual 205/235), jadi tidak seluruh nilai UI berasal dari `config.js`.
+- Beberapa angka visual dan layout tetap berada di scene/renderer (misalnya y lantai visual 205/235), jadi tidak seluruh nilai UI berasal dari `settings.js`.
 - Collision Orb memiliki beberapa lapisan clamp dan resolver; perilaku sudut padat masih perlu pengujian visual dan koreksi tambahan.
 
 ## 12. Riwayat Perubahan
@@ -264,6 +274,7 @@ Perbandingan dengan SPEC.MD:
 - **Fase 3:** mode Orb, bidikan mouse slingshot, slow-motion aim, prediksi lintasan, pantulan, sub-stepping, transform, air-shot, visual attack threshold, hit-stop, dan screen shake.
 - **Fase 4:** registry entity, Roller/Spiker/Turret dan Projectile, Lever/Door, Crate, ImpactButton, BreakablePanel, Bumper, LaserGrid, Checkpoint, Goal, dan Collectible. Penanganan kematian dan respawn terintegrasi ke PlayScene.
 - **Fase 5:** sprite prosedural ter-cache di `Sprites.js`, audio prosedural Web Audio di `Audio.js`, sistem partikel (`Particles.js`), `Hud.js`, `Terminal.js`, latar parallax 2-layer, alur `PauseScene`/`GameOverScene`, dan `level_01.json` (120×30, 10 bagian tutorial).
+- Runtime level dimuat dari modul JavaScript hasil generator; JSON sumber dipakai untuk authoring dan diverifikasi tetap sinkron oleh tes.
 - Dokumentasi ini ditulis berdasarkan kode yang ada saat ini dan tidak menganggap fitur SPEC.MD sebagai implementasi.
 
 ### Bagian yang Tidak Bisa Dipastikan Sepenuhnya

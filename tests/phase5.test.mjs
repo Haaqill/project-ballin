@@ -1,18 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { Level } from "../src/level/Level.js";
-import { EventBus } from "../src/core/EventBus.js";
-import { Rng } from "../src/core/Rng.js";
-import { Particles } from "../src/render/Particles.js";
-import { Hud } from "../src/render/Hud.js";
-import { Audio } from "../src/audio/Audio.js";
-import { Sprites } from "../src/render/Sprites.js";
-import { Terminal } from "../src/entities/objects/Terminal.js";
-import { CONFIG } from "../src/config.js";
+import { Level } from "../js/Level.js";
+import { EventBus } from "../js/EventBus.js";
+import { Rng } from "../js/Rng.js";
+import { Particles } from "../js/Particles.js";
+import { Hud } from "../js/Hud.js";
+import { Audio } from "../js/Audio.js";
+import { Sprites } from "../js/Sprites.js";
+import { Terminal } from "../js/Terminal.js";
+import { CONFIG } from "../js/settings.js";
+import { PlayScene } from "../js/PlayScene.js";
 
 test("level_01.json is a valid 120x30 tutorial level with all required sections", () => {
-  const raw = fs.readFileSync(new URL("../src/level/data/level_01.json", import.meta.url), "utf8");
+  const raw = fs.readFileSync(new URL("../assets/data/levels/level_01.json", import.meta.url), "utf8");
   const data = JSON.parse(raw);
   const level = new Level(data);
 
@@ -35,6 +36,27 @@ test("level_01.json is a valid 120x30 tutorial level with all required sections"
   assert.equal(level.getTile(58, 22), "solid");
   assert.equal(level.getTile(58, 23), "empty");
   assert.equal(level.getTile(58, 24), "solid");
+});
+
+test("PlayScene imports the packaged level module without fetching JSON", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("PlayScene must not fetch a level JSON file");
+  };
+
+  try {
+    const scene = new PlayScene({
+      bus: { on: () => () => {} },
+      rng: null,
+    });
+    await scene.loadPromise;
+
+    assert.ok(scene.level);
+    assert.equal(scene.level.size.w, 120);
+    assert.equal(scene.loadingError, null);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("Terminal activates only when player is nearby", () => {

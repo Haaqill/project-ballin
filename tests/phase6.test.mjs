@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { CONFIG } from "../src/config.js";
-import { Level } from "../src/level/Level.js";
-import { DebugOverlay } from "../src/debug/DebugOverlay.js";
-import { EventBus } from "../src/core/EventBus.js";
-import { Player } from "../src/entities/Player.js";
+import { CONFIG } from "../js/settings.js";
+import { Level } from "../js/Level.js";
+import { DebugOverlay } from "../js/DebugOverlay.js";
+import { EventBus } from "../js/EventBus.js";
+import { Player } from "../js/Player.js";
 
 test("level_02.json is a valid 60x20 level with required entities", () => {
-  const filePath = path.resolve("src/level/data/level_02.json");
+  const filePath = path.resolve("assets/data/levels/level_02.json");
   const data = JSON.parse(fs.readFileSync(filePath, "utf8"));
   const level = new Level(data);
 
@@ -24,8 +24,30 @@ test("level_02.json is a valid 60x20 level with required entities", () => {
   assert.ok(level.dynamicEntities.some((e) => e.type === "Collectible"));
 });
 
-test("CONFIG.levels lists level_01.json and level_02.json", () => {
-  assert.deepEqual(CONFIG.levels, ["level_01.json", "level_02.json"]);
+test("CONFIG.levels lists the packaged level modules", () => {
+  assert.deepEqual(CONFIG.levels, ["level_01.js", "level_02.js"]);
+});
+
+test("HTML entry point loads the UNIT-B bootstrap module", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /src="\.\/js\/unitb-bootstrap\.js"/);
+  assert.ok(fs.existsSync(new URL("../js/unitb-bootstrap.js", import.meta.url)));
+  assert.match(html, /href="\.\/css\/styles\.css"/);
+  const jsEntries = fs.readdirSync(path.resolve("js"), { withFileTypes: true });
+  assert.ok(jsEntries.every((entry) => entry.isFile()));
+});
+
+test("packaged level modules stay in sync with their JSON source files", async () => {
+  for (const moduleFile of CONFIG.levels) {
+    const jsonFile = moduleFile.replace(/\.js$/, ".json");
+    const sourcePath = path.resolve("assets/data/levels", jsonFile);
+    const sourceData = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
+    const { default: runtimeData } = await import(
+      new URL(`../js/${moduleFile}`, import.meta.url)
+    );
+
+    assert.deepEqual(runtimeData, sourceData, `${moduleFile} is out of sync`);
+  }
 });
 
 test("DebugOverlay toggles hitboxes, godMode, FPS, and warnings safely", () => {
@@ -49,7 +71,7 @@ test("DebugOverlay toggles hitboxes, godMode, FPS, and warnings safely", () => {
 
 test("level_01 and level_02 levers open their target doors only in biped mode", () => {
   for (const file of ["level_01.json", "level_02.json"]) {
-    const data = JSON.parse(fs.readFileSync(path.resolve("src/level/data", file), "utf8"));
+    const data = JSON.parse(fs.readFileSync(path.resolve("assets/data/levels", file), "utf8"));
     const level = new Level(data);
     const bus = new EventBus();
     const lever = level.dynamicEntities.find((e) => e.type === "Lever");

@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Level } from "../src/level/Level.js";
-import { Roller } from "../src/entities/enemies/Roller.js";
-import { Spiker } from "../src/entities/enemies/Spiker.js";
-import { Turret } from "../src/entities/enemies/Turret.js";
-import { Lever } from "../src/entities/objects/Lever.js";
-import { Door } from "../src/entities/objects/Door.js";
-import { ImpactButton } from "../src/entities/objects/ImpactButton.js";
-import { BreakablePanel } from "../src/entities/objects/BreakablePanel.js";
-import { EventBus } from "../src/core/EventBus.js";
-import { CONFIG } from "../src/config.js";
+import { Level } from "../js/Level.js";
+import { Roller } from "../js/Roller.js";
+import { Spiker } from "../js/Spiker.js";
+import { Turret } from "../js/Turret.js";
+import { Lever } from "../js/Lever.js";
+import { Door } from "../js/Door.js";
+import { ImpactButton } from "../js/ImpactButton.js";
+import { BreakablePanel } from "../js/BreakablePanel.js";
+import { EventBus } from "../js/EventBus.js";
+import { CONFIG } from "../js/settings.js";
 
 function makeLevel(rows = ["................", "################"]) {
   return new Level({

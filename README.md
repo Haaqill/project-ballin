@@ -40,3 +40,13 @@ Phase 3 Orb controls:
 - **F3**: Toggle god mode (invulnerability to hazards/enemies).
 - **F4**: Warp to next checkpoint or goal.
 - Completing `level_01.json` automatically advances to `level_02.json`.
+
+## Upload as ZIP
+
+Before uploading after editing a level JSON file, regenerate the browser modules:
+
+```bash
+node scripts/build-level-modules.mjs
+```
+
+Create the ZIP with `index.html` at its root and include the complete `assets/`, `css/`, and `js/` directories. The game loads level data from JavaScript modules at runtime instead of requesting `.json` files, avoiding hosts that deny JSON requests with HTTP 403.
