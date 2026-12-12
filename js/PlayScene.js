@@ -89,6 +89,7 @@ export class PlayScene {
         }
       }),
       this.game.bus.on("goal:reached", () => {
+        this.game.save?.completeLevel(this.levelIndex, [...this.hud.collectedIds]);
         this.cleanup();
         const nextIndex = this.levelIndex + 1;
         if (nextIndex < CONFIG.levels.length) {
@@ -104,6 +105,7 @@ export class PlayScene {
         });
       }),
     ];
+    this.game.save?.enterLevel(this.levelIndex);
     this.loadPromise = this.reloadLevel();
   }
 
@@ -226,6 +228,7 @@ export class PlayScene {
     }
     if (this.player.lastImpact) {
       this.player.lastImpact = false;
+      this.player.lastImpactSpeed = 0;
       this.game.time.triggerHitStop(CONFIG.orb.hitStopDuration);
       this.game.camera.shake();
       this.game.bus.emit("orb:impact", {
@@ -357,6 +360,29 @@ export class PlayScene {
     this.checkTileHazards();
   }
 
+  /**
+   * How deep the player is inside a solid tile, in px. The Orb is a circle, so its bounding
+   * box must not be used: a rolling Orb sinks a few hundredths of a px into the floor and
+   * its box corners overlap tiles its circle never touches. Contact below
+   * CONFIG.physics.crushTolerance is normal resting contact, not a crush.
+   */
+  penetrationInto(tileX, tileY) {
+    const size = CONFIG.physics.tileSize;
+    const p = this.player;
+    if (p.mode === "orb") {
+      const cx = p.x + p.radius;
+      const cy = p.y + p.radius;
+      const closestX = Math.max(tileX, Math.min(cx, tileX + size));
+      const closestY = Math.max(tileY, Math.min(cy, tileY + size));
+      const distance = Math.hypot(cx - closestX, cy - closestY);
+      // Centre inside the tile: distance is 0, so the whole radius counts as penetration.
+      return p.radius - distance;
+    }
+    const overlapX = Math.min(p.x + p.width, tileX + size) - Math.max(p.x, tileX);
+    const overlapY = Math.min(p.y + p.height, tileY + size) - Math.max(p.y, tileY);
+    return Math.min(overlapX, overlapY);
+  }
+
   checkTileHazards() {
     const left = Math.floor(this.player.x / CONFIG.physics.tileSize);
     const right = Math.floor((this.player.x + this.player.width - CONFIG.physics.epsilon) / CONFIG.physics.tileSize);
@@ -372,18 +398,9 @@ export class PlayScene {
         if (tile === "solid") {
           const tileX = tx * CONFIG.physics.tileSize;
           const tileY = ty * CONFIG.physics.tileSize;
-          const strictOverlap = (
-            this.player.x < tileX + CONFIG.physics.tileSize &&
-            this.player.x + this.player.width > tileX &&
-            this.player.y < tileY + CONFIG.physics.tileSize &&
-            this.player.y + this.player.height > tileY
-          );
-          if (strictOverlap) {
-            const onFloor = Math.abs(this.player.y + this.player.height - tileY) < CONFIG.physics.epsilon;
-            if (!onFloor) {
-              this.game.bus.emit("player:died", { cause: "crush", respawned: false });
-              return;
-            }
+          if (this.penetrationInto(tileX, tileY) > CONFIG.physics.crushTolerance) {
+            this.game.bus.emit("player:died", { cause: "crush", respawned: false });
+            return;
           }
         }
 

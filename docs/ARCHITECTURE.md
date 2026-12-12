@@ -1,285 +1,322 @@
 # Arsitektur UNIT-B
 
+Dokumen ini mencerminkan kode **saat ini**. Jika kode berubah, perbarui dokumen ini di tugas yang sama. Panduan menambah konten ada di [`ADDING_CONTENT.md`](./ADDING_CONTENT.md). Spesifikasi awal ada di `docs/SPEC.md` (file ini masuk `.gitignore`).
+
 ## 1. Ringkasan dan Status Fase
 
-Proyek ini adalah prototipe platformer 2D menggunakan HTML5 Canvas, JavaScript ES Modules, dan server statis. Resolusi internal adalah 480×270 px dengan scaling CSS 16:9 dan `image-rendering: pixelated`.
+Prototipe platformer 2D dengan HTML5 Canvas dan JavaScript ES Modules murni, tanpa framework dan tanpa library fisika. Resolusi internal 480×270 px, diskalakan lewat CSS 16:9 dengan `image-rendering: pixelated`. Pemain adalah robot UNIT-B dengan dua mode: **Biped** (lari, lompat, interaksi) dan **Orb** (bola yang ditembak dengan gaya slingshot).
 
-Status kode saat ini:
+| Fase | Status |
+|---|---|
+| 1. Fondasi (loop, input, kamera, scene) | Ada |
+| 2. Tilemap dan Biped | Ada |
+| 3. Orb dan transform | Ada |
+| 4. Musuh dan objek | Ada |
+| 5. Level 01, aset prosedural, HUD, audio, partikel, scene | Ada |
+| 6. Alat debug, dokumentasi | Sebagian: overlay F1–F4 dan panel tuning F6 ada; step frame belum |
+| 7. Menu, progres, Level 3, perbaikan bug | Ada: menu utama (Continue, Level Select), penyimpanan progres, `level_03`, harness simulasi headless |
 
-- **Fase 1 - fondasi:** tersedia.
-- **Fase 2 - tilemap dan Biped:** tersedia.
-- **Fase 3 - Orb dan transform:** tersedia.
-- **Fase 4 - musuh dan objek:** tersedia.
-- **Fase 5 - Level 01 lengkap dan aset:** tersedia (Sprites, Audio, Particles, HUD, parallax, Pause/Level Complete, Level 01 120×30 dan Level 02 60×20).
-- **Fase 6 - alat debug dan dokumentasi tambahan:** tersedia (`DebugOverlay` F1–F4, FPS, hitbox entitas, god mode, warp checkpoint, dan progresi multi-level).
-
-Scene Menu, Play, Pause, dan GameOver (Level Complete) aktif dan terhubung ke alur game. Level `level_01.json` berukuran 120×30 tile dengan 10 bagian tutorial lengkap sesuai spesifikasi.
+Level yang tersedia: `level_01` "Gudang Servis" (120×30 tile, 10 bagian tutorial), `level_02` (60×20 tile), dan `level_03` "Ruang Kontrol" (112×24 tile). Urutan progres lewat `CONFIG.levels`.
 
 ## 2. Cara Menjalankan
 
-ES Modules tidak berjalan andal melalui `file://`, jadi proyek harus dilayani lewat HTTP:
+ES Modules tidak andal lewat `file://`, jadi layani lewat HTTP dari folder root proyek:
 
 ```bash
 npx serve .
-```
-
-atau:
-
-```bash
+# atau
 python -m http.server 8080
 ```
 
-Buka `http://localhost:8080`.
+Buka `http://localhost:8080`. Tes: `node --test` (diuji di Node 22; 85 tes termasuk simulasi permainan headless).
 
-Kontrol saat ini:
+**Setelah mengubah JSON level**, jalankan `node scripts/build-level-modules.mjs`. Game memuat modul `js/level_XX.js`, bukan JSON (lihat bagian 8).
 
-- Kiri/kanan: `A/D` atau panah.
-- Lompat: `W`, panah atas, atau `Space`.
-- Transform: `Q` atau `Shift`.
-- Reload level: `R`.
-- Memulai demo: `Space` atau klik kiri.
-- Bidik Orb: tahan klik kiri di mana saja (mengambil anchor di ruang layar internal 480×270), tarik ke arah berlawanan dari target, lalu lepaskan. Klik kanan atau `Esc` membatalkan bidikan.
-- Debug overlay: `F1` (toggle), `F2` (hitbox entitas), `F3` (god mode), `F4` (warp checkpoint/goal).
+| Tombol | Fungsi |
+|---|---|
+| A/D atau panah | Gerak (Biped) |
+| W, panah atas, Space | Lompat |
+| Q atau Shift | Transform Biped ↔ Orb |
+| E | Interaksi (tuas, dorong peti) |
+| Tahan klik kiri, tarik, lepas | Bidik dan tembak Orb |
+| Klik kanan atau Esc | Batalkan bidikan |
+| P atau Esc | Pause (Esc diabaikan saat membidik) |
+| Backspace (saat pause) | Kembali ke menu utama |
+| W/S atau panah, Enter/Space atau klik (menu) | Pilih dan konfirmasi; Esc kembali dari Level Select |
+| R | Muat ulang level |
+| M | Mute |
+| F1 | Overlay debug |
+| F2 | Hitbox entity |
+| F3 | God mode (mengabaikan semua kematian kecuali jatuh) |
+| F4 | Warp ke checkpoint atau goal berikutnya |
+| F6 | Panel tuning |
+
+Binding dibaca dari `CONFIG.input.keys` di `js/settings.js`.
 
 ## 3. Struktur Folder
 
-Struktur root mengikuti susunan deployment:
-
 ```text
 root/
-  index.html
+  index.html                 # shell halaman + <canvas id="game">
+  css/styles.css             # gaya canvas dan panel tuning
+  js/                        # SEMUA modul game, datar (tanpa subfolder)
   assets/
-    audio/
-    images/
-    data/levels/       # JSON sumber
-  css/
-    styles.css
-  js/                  # seluruh modul JavaScript langsung di root js/
-    unitb-bootstrap.js
-    settings.js, Game.js, Player.js, PlayScene.js, ...
-  scripts/
-    build-level-modules.mjs
+    data/levels/             # JSON sumber level (authoring)
+    audio/, images/          # kosong; aset dibuat prosedural lewat kode
+  scripts/build-level-modules.mjs   # JSON -> js/level_XX.js
+  tests/                     # *.test.mjs (node --test) + harness.mjs (bukan tes)
+  docs/                      # ARCHITECTURE.md, ADDING_CONTENT.md, SPEC.md
 ```
 
-Struktur proyek:
+Folder `js/` sengaja datar; `tests/phase6.test.mjs` menguji bahwa isinya hanya file. Pengelompokan per fungsi:
 
-- `index.html`: shell halaman dan Canvas.
-- `css/styles.css`: stylesheet game.
-- `js/unitb-bootstrap.js`: bootstrap EventBus, Input, RNG, Time, Camera, Renderer, dan Game.
-- `js/settings.js`: tuning dan palet tema saat ini.
-- Semua file JavaScript game berada langsung di root `js/` tanpa subfolder. Isinya meliputi loop/input/kamera, fisika, entity dan objek, level, scene, renderer, audio, serta debug.
-- `scripts/build-level-modules.mjs`: generator modul level dari JSON sumber.
-- `assets/data/levels/`: JSON sumber level.
-- `assets/audio/` dan `assets/images/`: tempat aset audio/gambar eksternal jika ditambahkan; saat ini aset dibuat secara prosedural.
-- `tests/`: `physics.test.mjs`, `phase4.test.mjs`, dan `phase5.test.mjs`.
-- `docs/SPEC.MD`: spesifikasi proyek.
-- `README.md`: instruksi singkat dan kontrol yang sudah tersedia.
-- Overlay debug menampilkan posisi, kecepatan, vektor kecepatan, normal tabrakan terakhir, status `resting`, tile kontak, dan peringatan invarian.
+| Fungsi | File |
+|---|---|
+| Bootstrap | `unitb-bootstrap.js` |
+| Konfigurasi dan tuning | `settings.js`, `TuningModel.js`, `TuningPanel.js` |
+| Inti | `Game.js`, `Input.js`, `Camera.js`, `Time.js`, `EventBus.js`, `Rng.js`, `Renderer.js` |
+| Fisika (fungsi murni) | `step.js`, `collision.js` |
+| Pemain | `Player.js` |
+| Entity dasar | `Entity.js`, `Enemy.js` |
+| Musuh | `Roller.js`, `Spiker.js`, `Turret.js`, `Projectile.js` |
+| Objek level | `Lever.js`, `Door.js`, `Crate.js`, `ImpactButton.js`, `BreakablePanel.js`, `Bumper.js`, `LaserGrid.js`, `Checkpoint.js`, `Goal.js`, `Collectible.js`, `Terminal.js` |
+| Level | `Level.js`, `TileTypes.js`, `registry.js`, `level_01.js`, `level_02.js`, `level_03.js` (dihasilkan generator) |
+| Scene | `MenuScene.js`, `LevelSelectScene.js`, `PlayScene.js`, `PauseScene.js`, `GameOverScene.js` |
+| Progres | `SaveData.js` (localStorage), `LevelCatalog.js` (nama dan jumlah chip tiap level untuk menu) |
+| Tampilan dan suara | `Sprites.js`, `Particles.js`, `Hud.js`, `Audio.js` |
+| Debug | `DebugOverlay.js` |
 
 ## 4. Alur Data
 
-1. `unitb-bootstrap.js` membuat dependency inti dan memulai `Game` dengan scene Menu.
-2. `MenuScene` mengatur binding keyboard lalu membuat `PlayScene` setelah tombol jump ditekan atau mouse diklik.
-3. `PlayScene` memuat modul runtime level relatif terhadap URL modulnya, membuat `Level`, dan menemukan entity `PlayerStart`.
-4. Setiap fixed tick, `Game` memanggil `PlayScene.update(dt)`.
-5. `PlayScene` meneruskan Input dan Level ke `Player.update(...)`.
-6. `Player` memanggil `stepBiped` atau `stepOrb` dari `js/step.js`.
-7. Fungsi step mengubah state dan memanggil resolver collision; keduanya mengembalikan state baru.
-8. `PlayScene` memperbarui kamera, memproses aim mouse Orb, dan memicu hit-stop/screen shake.
-9. `Renderer` memanggil `scene.render(ctx, camera)`; render membaca state dan tidak menjalankan simulasi utama.
-10. `Level.render(...)` menggambar tile solid, spike, dan listrik secara langsung dengan Canvas.
+1. `unitb-bootstrap.js` membuat `EventBus`, `Input`, `Rng`, `Time`, `Camera`, `Renderer`, `Audio`, `Game`, dan `TuningPanel`, lalu memulai `MenuScene`.
+2. `MenuScene.enter()` memasang binding tombol. Menu menawarkan CONTINUE (atau NEW GAME bila belum ada save) dan LEVEL SELECT. `LevelSelectScene` menampilkan level terkunci/terbuka; memulai level membuat `new PlayScene(game, index)`.
+3. `PlayScene` memuat `./level_XX.js` lewat `import()` dinamis (nama dari `CONFIG.levels[levelIndex]`), membuat `Level`, dan mencari entity `PlayerStart`. Error pemuatan disimpan di `loadingError`.
+4. `Game.frame()` mengisi akumulator dan memanggil `scene.update(dt)` per fixed step 1/120 s (maksimum 12 per frame). `dt` sudah dikalikan `timeScale`.
+5. `PlayScene.update` menangani tombol debug, pause, reload; lalu `Player.update` (memanggil `stepBiped` atau `stepOrb`), `updateEntities`, input bidik Orb, hit-stop/shake, deteksi jatuh, dan kamera.
+6. `Game` memanggil `Renderer.render(scene, camera, alpha)`; `PlayScene.render` menggambar latar parallax, `Level.render` (tile lalu semua entity), proyektil, partikel, pemain, garis prediksi, HUD, dan debug overlay. Render hanya membaca state.
 
-Reload level menggunakan tombol `R` akan memanggil ulang `PlayScene.reloadLevel()`. JSON tetap menjadi format sumber level; `scripts/build-level-modules.mjs` menghasilkan modul JavaScript untuk runtime agar hosting yang menolak request `.json` (HTTP 403) tidak menghalangi pemuatan level. Jalankan generator setelah mengubah JSON dan sertakan folder `assets/`, `css/`, serta `js/` di ZIP dengan `index.html` di root.
+`R` memanggil `reloadLevel()` pada level yang sama. Konstruktor `PlayScene` memanggil `game.save.enterLevel(index)`; event `goal:reached` memanggil `game.save.completeLevel(index, chipIds)` lalu memuat level berikutnya (atau `GameOverScene` bila itu level terakhir, yang kembali ke menu utama).
 
 ## 5. Aturan Arsitektur
 
-- Loop menggunakan fixed timestep **1/120 detik** dengan akumulator; render dilakukan terpisah dari update.
-- `Time.step(dt)` mengalikan dt dengan `timeScale`, lalu mengembalikan nol saat hit-stop aktif.
-- `stepBiped` dan `stepOrb` menerima state dan level, mengembalikan state baru, dan tidak mengakses DOM atau EventBus.
-- Prediksi Orb di `predictOrbTrajectory` memakai `stepOrb`, bukan implementasi lintasan terpisah.
-- Pergerakan Biped diselesaikan per sumbu dengan collision AABB.
-- Orb memakai lingkaran sebagai state pusat/radius lalu memeriksa lingkaran terhadap tile AABB.
-- Konfigurasi nomor dan palet Warehouse terpusat di `CONFIG`.
-- Base `Entity` dan hook `abilities = []` pada `Player` disediakan untuk ekstensi.
-- EventBus tersedia dan dipakai untuk beberapa event aktual; tidak ada subscriber sistem saat ini.
-- `ENTITY_REGISTRY` mendefinisikan tipe musuh dan objek yang dapat dibuat dari Level JSON.
+- Fixed timestep 1/120 s; render terpisah dan menerima `alpha` untuk interpolasi.
+- `Time.step(dt)` mengembalikan 0 saat hit-stop dan `dt * timeScale` selain itu. Slow-mo bidik mengubah `timeScale`, bukan frekuensi render.
+- `stepBiped`, `stepOrb`, dan resolver tabrakan adalah fungsi yang menerima state dan mengembalikan state baru, tanpa DOM dan tanpa EventBus.
+- Garis prediksi memakai `predictOrbTrajectory` (berbasis `stepOrb`) dan `computeLaunchVelocity`, fungsi yang sama dengan tembakan nyata.
+- Nilai tuning ada di `CONFIG`. **Baca nilai dari `CONFIG` saat dipakai, jangan di-cache di level modul**, karena panel tuning mengubahnya saat game berjalan.
+- Section `physics`, `biped`, dan `orb` di `CONFIG` sengaja tidak dibekukan agar bisa dituning; section lain dibekukan.
+- Format level: JSON adalah sumber, modul JS adalah yang dimuat runtime.
+- `ENTITY_REGISTRY` memetakan nama tipe ke class. **Registry saja belum cukup untuk musuh atau objek baru**: `PlayScene.updateEntities` memilih cara memanggil `update` lewat rangkaian `if`/`else if` berdasarkan `entity.type`. Lihat `ADDING_CONTENT.md`.
+- `Entity` dan hook `Player.abilities = []` disediakan untuk ekstensi.
 
 ## 6. Sistem Inti
 
-### Game dan Time
+### Game, Time, Kamera, Input
 
-`Game.frame(...)` membatasi delta mentah ke `CONFIG.loop.maxFrameDelta`, mengisi accumulator, lalu menjalankan maksimal 12 fixed updates per frame. Bila tertinggal terlalu jauh, accumulator dikosongkan.
-
-`Time` menyediakan `timeScale` dan hit-stop. Bidikan Orb mengatur timeScale menjadi 0,25 sementara mouse ditahan, jika mode Orb dan aim aktif.
-
-### Input
-
-`Input` mendukung held, pressed, dan released untuk keyboard serta mouse kiri. Binding dapat diubah lewat `setBindings` dan `rebind`. Mouse dikonversi dari koordinat layar ke koordinat Canvas internal; untuk world position, PlayScene menambah offset kamera.
-
-### Kamera
-
-Camera mengikuti target dengan smoothing eksponensial, look-ahead berdasarkan kecepatan, dan screen shake acak berbasis RNG. PlayScene membatasi camera ke luas level dengan nilai antara nol dan `pixelWidth - camera.width`.
+- `Game.frame` membatasi delta mentah ke `CONFIG.loop.maxFrameDelta` (0,25 s); jika 12 update tidak cukup, akumulator dikosongkan.
+- `Camera`: mengikuti target dengan smoothing eksponensial, look-ahead dari kecepatan, dan screen shake berbasis `Rng`. `PlayScene` membatasi kamera ke ukuran level.
+- `Input`: keyboard (held, pressed, released) dan mouse kiri. Mouse dikonversi ke koordinat canvas internal 480×270. Listener mousedown hanya di canvas, jadi elemen DOM (panel tuning) tidak memicu bidikan. Semua `keydown` di-`preventDefault`, jadi kolom teks DOM tidak bisa diisi saat game aktif.
 
 ### Biped
 
-Biped berukuran 12×20. Fitur aktual:
-
-- akselerasi/deakselerasi halus;
-- coyote time 0,1 detik;
-- jump buffer 0,12 detik;
-- lompat variabel saat tombol dilepas;
-- gravitasi 600 px/s²;
-- resolusi collision horizontal dan vertikal terhadap tile solid.
-
-Nilai didasarkan pada `CONFIG.biped` dan `CONFIG.physics.gravity`.
+Ukuran 12×20. Akselerasi dan deselerasi halus, coyote time 0,1 s, jump buffer 0,12 s, lompat variabel (`jumpCutMultiplier`), tabrakan AABB per sumbu terhadap tile solid. Kecepatan jatuh dibatasi sama dengan nilai `physics.gravity`.
 
 ### Orb
 
-Orb berdiameter 10 px. Skema bidik menggunakan **anchor-relative drag** di ruang layar internal (480×270), bukan di ruang dunia atau relatif terhadap posisi bola:
+Diameter 10 px. **Skema bidik:** saat klik kiri ditekan (atau saat sudah ditahan ketika masuk air shot), `aimAnchor` disimpan di koordinat layar internal. `drag = mouse - aimAnchor`. Arah tembakan berlawanan dengan `drag`; kekuatan = `min(|drag|, maxPullDistance) / maxPullDistance`; kecepatan hingga `maxLaunchSpeed`. Tarikan di bawah `aimDeadZone` membatalkan tembakan. Posisi bola dan kursor tidak memengaruhi arah. Prediksi: 8 titik, 6 fixed step per titik (di `PlayScene.renderAimTrajectory`).
 
-- Saat klik kiri ditekan (atau saat sudah ditahan ketika masuk air-shot), `aimAnchor` disimpan di koordinat layar internal.
-- Vektor tarikan `drag = currentMouse - aimAnchor` diteruskan ke fungsi murni `computeLaunchVelocity(drag, CONFIG)` di `js/step.js`. Baik tembakan nyata maupun garis prediksi memanggil fungsi yang sama.
-- Arah tembakan berlawanan dengan `drag` (gaya slingshot), dengan kekuatan `min(|drag|, maxPullDistance) / maxPullDistance` dan kecepatan hingga 450 px/s. Tarikan di bawah `aimDeadZone` (4 px) membatalkan tembakan saat dilepas; klik kanan atau `Esc` membatalkan bidikan seketika.
-- Indikator tarikan (garis dari anchor ke kursor + bar kekuatan) digambar di ruang layar, sedangkan garis prediksi (8 titik, 6 fixed steps per titik) digambar mulai dari pusat Orb di ruang dunia.
-
-Algoritma tabrakan lingkaran dan simulasi Orb:
+Tabrakan dan simulasi Orb (`step.js`, `collision.js`):
 
 - **Sub-stepping adaptif:** jumlah sub-langkah = `max(1, ceil(maxDisplacement / (radius * 0.5)))`.
-- **Deteksi dan filtrasi sisi internal:** setiap tile solid yang tumpang tindih dengan bounding box lingkaran dicek titik terdekatnya (`clamp(center, tile.min, tile.max)`). Komponen normal yang mengarah keluar dari sisi yang berbatasan dengan tile solid lain diabaikan untuk mencegah *ghost collision* di sambungan lantai/dinding.
-- **Resolusi iteratif:** semua kontak tumpang tindih diurutkan berdasarkan kedalaman penetrasi terdalam dan diselesaikan hingga `collisionIterations` (4) iterasi dengan normal yang dihitung ulang setiap iterasi. Jika pusat berada di dalam AABB, normal diambil dari sumbu penetrasi terkecil; jika tepat di sudut/tepi (`dist ≈ 0`), fallback ke arah kebalikan kecepatan.
-- **Rest threshold pantulan:** jika kecepatan sepanjang normal (`|dot(v, n)|`) di bawah `bounceRestThreshold` (25 px/s), komponen normal dinolkan agar bola tidak bergetar memantul kecil.
-- **Koreksi darurat & invarian:** jika setelah semua iterasi masih tersisa penetrasi solid, koreksi darurat mendorong bola keluar sepanjang normal terbaik dan mencatat peringatan ke `DebugOverlay`.
-- **Sleep state (`resting`):** saat menyentuh tanah dan laju total di bawah `sleepSpeedThreshold` (8 px/s) selama `sleepStepsRequired` (4) langkah berturut-turut, kecepatan disetel ke 0 dan `resting = true` (posisi identik tanpa drift selama tanah penyangga masih ada).
-- **Interpolasi render:** `Game` mengirim `alpha = accumulator / fixedStep` ke renderer; `Player.render` menginterpolasi `lerp(prevPos, pos, alpha)` dan hanya membulatkan koordinat saat menggambar.
+- **Sisi internal diabaikan:** normal dari titik terdekat pada AABB; komponen yang menghadap tile solid tetangga dibuang agar tidak ada ghost collision di sambungan lantai.
+- **Resolusi iteratif:** kontak diurutkan menurut penetrasi dan diselesaikan hingga `collisionIterations` kali dengan normal yang dihitung ulang. Pusat di dalam AABB memakai sumbu penetrasi terkecil; jarak nol memakai arah kebalikan kecepatan.
+- **Pantulan:** hanya komponen sepanjang normal; di bawah `bounceRestThreshold` dinolkan.
+- **Sleep:** di tanah dengan laju di bawah `sleepSpeedThreshold` selama `sleepStepsRequired` langkah, kecepatan jadi 0 dan `resting = true`.
+- **Koreksi darurat dan invarian:** jika masih ada penetrasi, bola didorong keluar dan peringatan dicatat ke `DebugOverlay`.
+- **Interpolasi render:** `lerp(prevPos, pos, alpha)`; pembulatan hanya saat menggambar.
+
+Orb menyala dan bisa mengalahkan musuh jika laju ≥ `attackSpeedThreshold`. Orb kebal terhadap kontak musuh, tapi tidak terhadap proyektil, hazard, dan jurang.
 
 ### Transform
 
-- Biped → Orb: dapat dilakukan bila jeda transform habis; momentum Biped dibawa ke Orb.
-- Transform ke Orb di udara otomatis masuk mode bidik (slow-mo); jika klik kiri sudah ditahan saat itu, `aimAnchor` langsung diambil pada posisi kursor saat itu.
-- Orb → Biped: gagal bila kecepatan Orb di atas 35 px/s atau tidak ditemukan ruang berdiri. Posisi Biped dihitung dari titik kontak bawah yang stabil (`bottom Orb = bottom Biped`), dengan pencarian geser horizontal hingga `transformHorizontalSearch` (6 px) sebelum menyatakan gagal.
-- Kegagalan memberi outline merah dan teks umpan balik selama `transformFeedbackTime`.
-- Jeda transform 0,3 detik juga memberikan umpan balik jika transform dipanggil terlalu cepat.
+- Biped → Orb: bisa jika `transformDelay` (0,3 s) habis; momentum terbawa. Di udara otomatis masuk mode bidik (air shot).
+- Orb → Biped: gagal jika laju > `transformMinSpeed` (35 px/s) atau tidak ada ruang berdiri. Posisi dihitung dari titik kontak bawah, dengan pencarian geser horizontal hingga `transformHorizontalSearch` (6 px). Kegagalan memberi outline merah dan teks selama `transformFeedbackTime`.
+
+### Kombo
+
+`Enemy.defeat` menambah `player.combo` jika pemain Orb. Kombo di-reset setelah Orb berhenti atau berada di tanah di bawah ambang selama `comboGroundTime` (0,5 s). HUD menampilkan `COMBO xN`.
+
+### Kematian dan respawn
+
+`PlayScene` berlangganan `player:died`, menjalankan efek, menunggu `CONFIG.death.respawnDelay`, lalu `respawn()`: ke checkpoint terakhir dengan mode saat checkpoint diaktifkan, atau ke `PlayerStart` sebagai Biped. God mode (F3) mengabaikan semua kematian kecuali `fall`.
+
+**Void:** area di bawah peta (`ty >= size.h`) dianggap kosong oleh `Level.getTile`, jadi tidak ada yang bisa dipijak di sana; pemain yang melewati `pixelHeight + tileSize` mati dengan `cause: "fall"`. Sisi kiri, kanan, dan atas tetap solid. Jurang yang dasarnya adalah tile solid (mis. jurang pertama Level 01) tetap aman.
+
+**Remuk:** `PlayScene.penetrationInto` menghitung kedalaman tembus ke tile solid: untuk Biped overlap AABB terkecil, untuk Orb penetrasi lingkaran (bukan kotak pembatas). Kontak di bawah `CONFIG.physics.crushTolerance` (0,25 px) dianggap kontak biasa.
+
+### Menu dan progres
+
+- `SaveData.js`: progres disimpan di `localStorage` (kunci `CONFIG.menu.saveKey`, versi 1): level tertinggi yang terbuka, level terakhir dimainkan (target Continue), dan id chip per level yang selesai. Storage disuntikkan lewat konstruktor sehingga bisa dites tanpa browser. Save rusak, asing, atau di luar rentang diabaikan; bila `localStorage` melempar error (mode privat, kuota) progres tetap berjalan di memori selama halaman terbuka.
+- Aturan: memulai level membuatnya terbuka dan menjadi target Continue; menyelesaikan level membuka berikutnya, menggabungkan chip (tidak pernah berkurang), dan memindahkan Continue ke level berikutnya.
+- Chip hanya disimpan saat level **selesai**, bukan saat dikumpulkan.
+- `CONFIG.menu.unlockAllLevels = true` membuka semua level di Level Select (saklar pengembangan; default `false`).
+- `MenuScene` dan `LevelSelectScene` digambar di canvas, tanpa DOM. Mouse: hover memilih, klik mengonfirmasi (hover hanya aktif setelah mouse bergerak). `LevelSelectScene` menggulir bila level lebih banyak dari `CONFIG.menu.visibleLevels`. Level terkunci menampilkan "LOCKED" dan umpan balik merah bila dipilih.
+- `LevelCatalog.js` mengimpor modul level hanya untuk membaca `meta.name` dan menghitung `Collectible`; kegagalan satu level tidak merusak menu.
+
+### Panel tuning (F6)
+
+Overlay DOM yang mengubah nilai `CONFIG` saat game berjalan.
+
+- `TuningModel.js`: `TUNING_SCHEMA` (daftar nilai, rentang, langkah), `TuningModel` (get/set dengan clamp dan snap, reset, `derived()` untuk tinggi dan jarak lompat, `warnings()`, `toSnippet()`). Tanpa DOM, diuji di Node.
+- `TuningPanel.js`: membangun slider dari schema, tombol "Salin nilai" (Clipboard API dengan fallback `execCommand`), "Reset semua", dan tombol ↺ per baris. Dibuat di `unitb-bootstrap.js`; F6 ditangani di sana, jadi aktif di semua scene.
+- "Salin nilai" menghasilkan potongan `biped: {...}`, `physics: {...}`, `orb: {...}` untuk ditempel ke `settings.js`; nilai yang berubah diberi komentar `// default N`.
+- Nilai tidak disimpan antar sesi; muat ulang halaman mengembalikan default dari `settings.js`.
+- Menambah nilai baru: lihat `ADDING_CONTENT.md`, bagian 6.
+
+### Harness simulasi headless
+
+`tests/harness.mjs` menjalankan `PlayScene` yang **sungguhan** (Level, Player, entity, EventBus, Time, Camera, dan `Input` asli) dengan input terskrip, tanpa browser: `createSim(levelIndex)`, `step/run/seconds`, `walkTo`, `hop` (lari dan lompat), `interact`, `transform`, `shoot(dragX, dragY)`, dan `findShot(target)` yang mencari tembakan lewat `stepOrb`. Dipakai untuk membuktikan Level 3 bisa diselesaikan (`level03.test.mjs`) dan mereproduksi bug gameplay (`phase7.test.mjs`).
+
+### Objek dan musuh
+
+| Kelas | Perilaku |
+|---|---|
+| `Roller` | Patroli bolak-balik; berbalik di dinding atau batas `range` (tile) |
+| `Spiker` | Patroli lambat; hanya Orb cepat yang bisa mengalahkannya |
+| `Turret` | Diam; menembak `Projectile` ke pemain tiap `interval` detik |
+| `Projectile` | Membunuh Biped dan Orb |
+| `Lever` | Hanya Biped (tombol E); membuka `Door` target |
+| `Door` | Tile solid selama tertutup; 2 tile tinggi secara default |
+| `ImpactButton` | Aktif jika dihantam Orb di atas ambang serang; membuka `Door` target |
+| `BreakablePanel` | Hancur jika ditabrak Orb di atas ambang serang |
+| `Crate` | Didorong Biped (E + arah) |
+| `Bumper` | Memantulkan Orb |
+| `LaserGrid` | Siklus `onTime`/`offTime`; membunuh kedua mode |
+| `Checkpoint` | Menyimpan posisi dan mode |
+| `Goal` | Memicu `goal:reached` |
+| `Collectible` | Chip Data; dihitung HUD |
+| `Terminal` | Menampilkan teks petunjuk saat pemain dekat |
+
+### Aset prosedural
+
+- `Sprites.js`: `Sprites.get(name, frame)` mengembalikan canvas ter-cache atau `null` bila canvas tidak tersedia (mis. di Node). Semua sprite digambar dengan bentuk geometri dari palet `CONFIG.theme.warehouse`. Pemanggil selalu punya fallback gambar sederhana bila `null`.
+- `Audio.js`: Web Audio API, sintesis prosedural, dimulai setelah interaksi pertama. Berlangganan EventBus untuk memainkan efek. Tanpa musik.
+- `Particles.js`: `emitBurst`, `emitTrail`, batas `CONFIG.particles.maxCount`.
+- `Hud.js`: mode, kombo, jumlah chip, dan teks terminal.
 
 ## 7. Daftar Event EventBus
 
-Event aktual yang dipancarkan kode:
+| Event | Payload | Pemancar | Pelanggan |
+|---|---|---|---|
+| `scene:entered` | `{ scene: "play" }` | `PlayScene.enter` | - |
+| `mode:changed` | `{ mode: "orb", airShot }` atau `{ mode: "biped" }` | `Player` | `Audio`, `PlayScene` |
+| `orb:launched` | `{ vx, vy }` | `PlayScene` | `Audio` |
+| `orb:impact` | `{ speed }` | `PlayScene` | `Audio` |
+| `player:died` | `{ cause, respawned, ... }` | `PlayScene`, `Player`, `Projectile`, `Roller`, `Spiker`, `Turret`, `LaserGrid` | `PlayScene`, `Audio` |
+| `player:died:accepted` | `{ cause, respawnDelay }` | `PlayScene.handleDeath` | - |
+| `enemy:defeated` | `{ type, enemy }` | `Enemy.defeat` | `PlayScene`, `Audio` |
+| `lever:changed` | `{ id, target, active }` | `Lever` | `Audio` |
+| `impact-button:activated` | `{ id, target }` | `ImpactButton` | `Audio` |
+| `panel:broken` | `{ id }` | `BreakablePanel` | `PlayScene`, `Audio` |
+| `checkpoint:activated` | `{ id, mode }` | `Checkpoint` | `PlayScene`, `Audio` |
+| `collectible:collected` | `{ id }` | `Collectible` | `Hud`, `PlayScene`, `Audio` |
+| `goal:reached` | `{ id }` | `Goal` | `PlayScene`, `Audio` |
 
-| Event | Payload | Pemancar |
-|---|---|---|
-| `scene:entered` | `{ scene: "play" }` | `PlayScene.enter()` |
-| `mode:changed` | `{ mode: "orb", airShot }` atau `{ mode: "biped" }` | `Player.tryTransform()` |
-| `orb:launched` | `{ vx, vy }` | `PlayScene.updateOrbInput()` |
-| `orb:impact` | `{ speed }` | `PlayScene.update()` |
-| `player:died` | `{ cause: "fall", respawned: true }` | `Player.respawn()` |
-| `enemy:defeated` | `{ type, enemy }` | `Enemy.defeat()` |
-| `lever:changed` | `{ id, target, active }` | `Lever.interact()` |
-| `impact-button:activated` | `{ id, target }` | `ImpactButton.update()` |
-| `panel:broken` | `{ id }` | `BreakablePanel.update()` |
-| `checkpoint:activated` | `{ id, mode }` | `Checkpoint.update()` |
-| `goal:reached` | `{ id }` | `Goal.update()` |
-| `collectible:collected` | `{ id }` | `Collectible.update()` |
-| `player:died:accepted` | `{ cause, respawnDelay }` | `PlayScene.handleDeath()` |
-
-`PlayScene` berlangganan `player:died` untuk menjadwalkan respawn singkat. Sistem lain saat ini belum memakai subscriber sebagai dependency wajib; event musuh, objek, dan kematian tetap tersedia melalui EventBus.
+Nilai `cause` pada `player:died`: `enemy`, `projectile`, `hazard`, `fall`, `crush`.
 
 ## 8. Format Level
 
-Level sumber disimpan sebagai JSON di `assets/data/levels/level_01.json`; generator membuat `js/level_01.js` sebagai modul runtime dengan bentuk data yang sama:
+Sumber: `assets/data/levels/level_XX.json`. Runtime: `js/level_XX.js` (`export default {...}`) hasil `scripts/build-level-modules.mjs`, dibuat karena sebagian hosting menolak request `.json` (HTTP 403). Tes memastikan keduanya sinkron.
 
 ```json
 {
-  "meta": { "id": "...", "name": "...", "version": 1, "tileSize": 16 },
-  "size": { "w": 60, "h": 17 },
+  "meta": { "id": "level_01", "name": "Gudang Servis", "version": 1, "tileSize": 16 },
+  "size": { "w": 120, "h": 30 },
   "tiles": {
     "legend": { "#": "solid", "^": "spike", "~": "electric", ".": "empty" },
-    "rows": ["..."]
+    "rows": ["....", "...."]
   },
   "entities": [
-    { "type": "PlayerStart", "x": 48, "y": 224 }
-  ],
-  "background": { "layers": ["gradient", "far", "near"] }
+    { "type": "PlayerStart", "x": 48, "y": 384 },
+    { "type": "Lever", "id": "lv1", "x": 1072, "y": 384, "props": { "target": "door1" } }
+  ]
 }
 ```
 
-Validator `Level.validate(...)` memeriksa:
+**Koordinat entity dalam piksel, bukan tile** (tile 16 px). Untuk sebagian besar entity, `y` adalah garis dasar (kaki) dan kelas menggesernya ke atas sebesar tingginya; pengecualian: `Bumper` dan `Collectible` memakai `(x, y)` sebagai pusat, dan `LaserGrid` memakai pojok kiri atas.
 
-- objek level;
-- `meta.id` dan `meta.name`;
-- `size.w` dan `size.h` berupa integer;
-- legend dan rows;
-- jumlah serta panjang rows;
-- simbol tile ada di legend;
-- tipe tile termasuk `empty`, `solid`, `spike`, atau `electric`;
-- `entities` berupa array.
+`Level.validate` memeriksa: objek level, `meta.id` dan `meta.name`, `size.w` dan `size.h` integer, `tiles.legend` dan `tiles.rows`, jumlah dan panjang baris, tiap simbol ada di legend, tipe tile termasuk `empty`/`solid`/`spike`/`electric`, dan `entities` berupa array. Pemeriksaan lain terjadi di tempat lain:
 
-`PlayerStart` diperlakukan sebagai entity khusus dan tidak dibuat melalui registry. Semua tipe lain harus terdaftar di `ENTITY_REGISTRY`; Level membuat instance saat konstruksi.
+| Pemeriksaan | Lokasi | Pesan |
+|---|---|---|
+| Tipe entity tidak dikenal | Konstruktor `Level` | `unknown entity type 'X'` |
+| `target` menunjuk id yang tidak ada | `Level.validateEntityTargets` | `target id 'X' was not found` |
+| Tidak ada `PlayerStart` | `PlayScene.reloadLevel` | `no PlayerStart entity was found` |
 
-Entity dapat menyertakan `id` dan `props.target`. Level memvalidasi bahwa target ID yang dirujuk ada di daftar entity; ini digunakan untuk Lever/ImpactButton → Door.
-
-Level `level_01.json` berisi platform pengujian, satu marker `PlayerStart`, dan tile solid/spike. Belum memiliki 120×30 tile dan urutan tutorial dari spesifikasi.
+`validateEntityTargets` hanya melihat entity yang punya properti `target`; kelas harus menyimpan `this.id` dan `this.target` sendiri (mis. `Lever`, `ImpactButton`).
 
 ## 9. Tabel Aturan Kematian
 
-`PlayScene` menangani `player:died` dan menjadwalkan respawn selama jeda singkat. Pemain kembali ke checkpoint aktif dan mempertahankan mode saat checkpoint diaktifkan; jika belum ada checkpoint, kembali ke `PlayerStart` dengan mode Biped.
-
-Musuh dan objek yang aktif diperbarui oleh `PlayScene` dari daftar entity dinamis Level.
-
-| Penyebab | Biped | Orb | Status kode |
+| Penyebab | Biped | Orb | Implementasi |
 |---|---|---|---|
-| Sentuh musuh | Mati | Kebal; musuh kalah bila kecepatan Orb ≥ ambang serang | Roller, Spiker, dan Turret |
-| Proyektil | Mati | Mati | Turret membuat `Projectile` |
-| Laser, listrik, duri, asam | Mati | Mati | Laser aktif dan spike/electric tile mendukung hazard |
-| Jatuh ke jurang | Mati dan respawn | Mati dan respawn | Implementasi umum setelah pemain melewati batas bawah level |
-| Remuk/platform menghimpit | Mati | Mati | Pemeriksaan overlap solid umum tersedia, belum ada platform bergerak penghimpit |
+| Sentuh musuh | Mati | Kebal; musuh kalah jika laju Orb ≥ ambang serang | `Roller`, `Spiker`, `Turret` |
+| Proyektil | Mati | Mati | `Projectile` |
+| Laser | Mati | Mati | `LaserGrid` |
+| Tile spike atau listrik | Mati | Mati | `PlayScene.checkTileHazards` |
+| Jatuh keluar level | Mati | Mati | `PlayScene.update` |
+| Tembus lebih dari `crushTolerance` ke tile solid | Mati | Mati | `PlayScene.checkTileHazards` (cause `crush`) |
 
-Tile spike dan electric memiliki flag `hazard: true` di `TileTypes.js`, tetapi tidak ada pengecekan overlap atau pemanggilan kematian pada level saat ini.
+Belum ada platform bergerak, jadi remuk hanya terjadi bila pemain berada di dalam tile solid. Tile listrik berpola on/off dengan siklus 1,2 s (aktif 0,8 s), dihitung di `Level.update`.
 
 ## 10. Keputusan dan Asumsi
 
-- TileSize diambil dari `meta.tileSize`, dengan fallback `CONFIG.physics.tileSize`.
-- Titik `PlayerStart` diperlakukan sebagai koordinat y dasar/lantai; constructor Player menggeser y ke atas sebesar tinggi Biped.
-- Area Biped yang keluar batas bawah level dianggap jatuh dan respawn ke start.
-- State transform disimpan langsung pada `Player`, bukan state-machine class terpisah.
-- Prediksi Orb dibuat dalam 8 sampel dengan jarak 6 fixed steps per sampel (di `PlayScene`), menggunakan `predictOrbTrajectory` dan `computeLaunchVelocity` yang sama dengan tembakan nyata.
-- Vektor bidik dihitung di ruang layar internal (480×270) agar pergerakan kamera saat slow-mo tidak menggeser arah tarikan.
-- Simulasi berjalan penuh dalam float; pembulatan `Math.round` hanya dilakukan saat render.
-- Nilai threshold baru (`aimDeadZone`, `bounceRestThreshold`, `sleepSpeedThreshold`, `sleepStepsRequired`, `collisionIterations`, `transformHorizontalSearch`) dipilih agar stabil pada fixed step 1/120 s dan dapat disetel dari `CONFIG.orb`.
-- Kode memperlakukan screen camera sebagai viewport 480×270 dan membatasi camera ke bounds level.
-- `PauseScene` dan `GameOverScene` dibuat sebagai kelas placeholder, tanpa lifecycle atau kontrol yang terhubung.
+- Ukuran tile dari `meta.tileSize`, dengan fallback `CONFIG.physics.tileSize`.
+- `PlayerStart.y` adalah lantai; konstruktor `Player` menggesernya ke atas setinggi Biped.
+- Simulasi memakai float; pembulatan hanya saat render.
+- Vektor bidik dihitung di ruang layar internal agar kamera yang bergerak saat slow-mo tidak memengaruhi arah.
+- Gravitasi dipisah: `physics.gravity` (Biped, peti, partikel, musuh) dan `orb.gravity` (Orb). Keduanya 600 secara default.
+- Struktur `js/` datar dan level dimuat sebagai modul JS adalah keputusan pasca-Fase 5 agar level bisa dimuat tanpa `fetch` JSON.
+- `physics`, `biped`, `orb` di `CONFIG` tidak dibekukan demi panel tuning (keputusan Fase 6).
+- Panel tuning tidak menyimpan nilai ke `localStorage`; nilai final disalin manual ke `settings.js`.
+- Enemy menyimpan `id` hanya jika kelasnya melakukannya; `Roller`, `Spiker`, dan `Turret` tidak, jadi id pada data level mereka diabaikan (cari lewat `type`).
+- Panel rapuh dinilai dari kecepatan Orb **sebelum** pantulan (`player.lastImpactSpeed`, diisi `stepOrb` sebagai `impactSpeed`) dengan margin kontak `CONFIG.objects.breakContactMargin`, karena panel solid sehingga fisika Orb memantulkannya lebih dulu.
+- Progres disimpan di `localStorage`, bukan file; "salin nilai" panel tuning tetap manual.
+- Continue memuat awal level terakhir (bukan checkpoint di tengah level).
 
 ## 11. Masalah yang Diketahui
 
-Perbandingan dengan SPEC.MD:
+Tidak sesuai atau belum ada dibanding `SPEC.md`:
 
-- Sistem musuh/objek Fase 4 tersedia sebagai class data-driven, tetapi aset visual masih bentuk Canvas sederhana.
-- Belum ada folder sistem sprite, audio, partikel, HUD, atau dokumen `ADDING_CONTENT.md`.
-- Musuh/objek tidak ditambahkan secara penuh ke desain tutorial Level 01; level JSON saat ini hanya berisi sampel smoke-test untuk sebagian tipe.
-- `R` reload berfungsi, tetapi F1/F2, panel tuning, step frame, dan teleport checkpoint belum diimplementasikan.
-- Kombinator combo tersedia sebagai counter/reset dasar tetapi tidak bertambah dari musuh yang dikalahkan karena musuh belum ada.
-- Sprite semua digambar langsung atau memakai bentuk Canvas; belum ada `Sprites.js` dan cache sprite.
-- Belum ada audio Web Audio atau musik.
-- Menu dan Pause/GameOver tidak membentuk alur pause/game-over lengkap.
-- Level belum mengikuti 10 bagian tutorial.
-- Lorong 1 tile untuk Orb belum divalidasi atau dibatasi khusus.
-- Tes tunneling saat ini memastikan state finite dan batas kasar, bukan assert ketat bahwa batas tile tidak dilewati pada semua kecepatan maksimum.
-- Prediksi memiliki tes kesamaan untuk titik pertama; belum ada tes pantulan pertama end-to-end pada semua orientasi.
-- `Level.validate` menangani tile tetapi tidak memvalidasi keberadaan `PlayerStart`, target ID, atau tipe entity; pemeriksaan PlayerStart dilakukan di `PlayScene`.
-- Beberapa angka visual dan layout tetap berada di scene/renderer (misalnya y lantai visual 205/235), jadi tidak seluruh nilai UI berasal dari `settings.js`.
-- Collision Orb memiliki beberapa lapisan clamp dan resolver; perilaku sudut padat masih perlu pengujian visual dan koreksi tambahan.
+- **Menambah musuh atau objek butuh edit `PlayScene.updateEntities`** (rangkaian `if`/`else if` per tipe), bukan hanya registry. `Level.getTile` juga memeriksa tipe `Door`, `Crate`, `BreakablePanel` secara eksplisit. Tipe baru yang hanya didaftarkan akan dibuat dan digambar tetapi tidak pernah di-update.
+- Belum ada panel tuning untuk nilai selain `physics`, `biped`, `orb` (mis. musuh, kamera).
+- Belum ada step frame dan pemilih level di overlay debug (Level Select ada di menu utama).
+- Belum ada conveyor, platform bergerak, musuh Shielder/Crusher/Hover/Warden/Rebooter, dan musik.
+- `GameOverScene` hanya dipakai untuk `won: true` (layar "LEVEL COMPLETE" setelah level terakhir, lalu ke menu utama). Tidak ada jalur "GAME OVER" karena belum ada sistem nyawa.
+- **`Crate` tidak bisa didorong.** Peti padat bagi pemain, jadi pemain berhenti tepat di tepinya dan `PlayScene` (yang membutuhkan overlap) tidak pernah memanggil `push`. Level 3 sengaja tidak memakai peti. (Dan `push` menggeser 24 px per frame.)
+- `BreakablePanel` selalu 1 tile (16×16); `props.heightTiles` pada data level (dipakai `level_02`) diabaikan.
+- Menu belum punya opsi hapus save atau game baru saat sudah ada progres (gunakan Level Select untuk level 1), dan tidak ada pengaturan volume.
+- `level_02` belum diuji ulang end-to-end setelah perbaikan panel dan void; panelnya sebelumnya tidak mungkin pecah lewat gameplay.
+- Turret hanya membidik posisi pemain saat menembak (tanpa prediksi), sehingga pemain yang terus bergerak hampir selalu lolos; ancamannya nyata terutama bagi Orb yang diam.
+- `Level.validate` tidak memeriksa tipe entity atau `PlayerStart`; itu terjadi belakangan (bagian 8).
+- `level_02.json` tidak punya `meta.version` dan `meta.tileSize` (fallback 16 dipakai), dan bernama "Conveyor Gauntlet" padahal conveyor belum ada.
+- Teks bantuan kontrol di `Hud.js` ditulis langsung, tidak dibaca dari `CONFIG.input.keys`.
+- Beberapa angka tata letak visual (mis. posisi lantai parallax) masih ada di `PlayScene`, bukan `settings.js`.
+- Tes tunneling dan prediksi mencakup kasus terpilih, bukan semua orientasi dan kecepatan.
 
 ## 12. Riwayat Perubahan
 
-- **Fase 1:** bootstrap HTML/Canvas, fixed-step game loop, scene manager, input, camera, RNG, EventBus, renderer dasar, menu, dan scene demo.
-- **Fase 2:** Level JSON, validator dasar, tipe tile, AABB tile collision, coyote time, jump buffer, lompat variabel, dan reload level.
-- **Fase 3:** mode Orb, bidikan mouse slingshot, slow-motion aim, prediksi lintasan, pantulan, sub-stepping, transform, air-shot, visual attack threshold, hit-stop, dan screen shake.
-- **Fase 4:** registry entity, Roller/Spiker/Turret dan Projectile, Lever/Door, Crate, ImpactButton, BreakablePanel, Bumper, LaserGrid, Checkpoint, Goal, dan Collectible. Penanganan kematian dan respawn terintegrasi ke PlayScene.
-- **Fase 5:** sprite prosedural ter-cache di `Sprites.js`, audio prosedural Web Audio di `Audio.js`, sistem partikel (`Particles.js`), `Hud.js`, `Terminal.js`, latar parallax 2-layer, alur `PauseScene`/`GameOverScene`, dan `level_01.json` (120×30, 10 bagian tutorial).
-- Runtime level dimuat dari modul JavaScript hasil generator; JSON sumber dipakai untuk authoring dan diverifikasi tetap sinkron oleh tes.
-- Dokumentasi ini ditulis berdasarkan kode yang ada saat ini dan tidak menganggap fitur SPEC.MD sebagai implementasi.
+- **Fase 1:** bootstrap HTML/Canvas, game loop fixed-step, scene manager, input, kamera, RNG, EventBus, renderer dasar, menu.
+- **Fase 2:** level JSON dan validator, tipe tile, tabrakan AABB, coyote time, jump buffer, lompat variabel, reload level.
+- **Fase 3:** mode Orb, bidikan slingshot, slow-mo bidik, prediksi, pantulan, sub-stepping, transform, air shot, hit-stop, screen shake. Perbaikan bug tabrakan (ghost collision, sleep state, tunneling di sudut) dan skema bidik relatif anchor.
+- **Fase 4:** registry, Roller, Spiker, Turret, Projectile, Lever, Door, Crate, ImpactButton, BreakablePanel, Bumper, LaserGrid, Checkpoint, Goal, Collectible; kematian dan respawn; kombo.
+- **Fase 5:** `Sprites`, `Audio`, `Particles`, `Hud`, `Terminal`, latar parallax, `PauseScene`, `GameOverScene`, `level_01` (120×30, 10 bagian), `level_02`.
+- **Restruktur:** semua modul dipindah ke `js/` datar; level dimuat sebagai modul JS hasil generator.
+- **Fase 6:** `DebugOverlay` (F1–F4), progres multi-level, panel tuning F6 (`TuningModel`, `TuningPanel`), tes `tuning.test.mjs`, penulisan ulang dokumen ini, dan `ADDING_CONTENT.md`.
+- **Fase 7:** perbaikan jatuh ke void (di bawah peta kini kosong), `BreakablePanel` yang kini bisa dipecahkan lewat fisika nyata, deteksi remuk berbasis penetrasi lingkaran (sebelumnya Orb yang menggelinding bisa mati "remuk"), tombol R di pause memulai level yang benar. Menu utama (Continue, Level Select), `SaveData`, `level_03` "Ruang Kontrol", harness simulasi headless, tes `phase7` dan `level03`.
 
-### Bagian yang Tidak Bisa Dipastikan Sepenuhnya
+### Bagian yang Tidak Bisa Dipastikan
 
-- Tidak ada bukti browser otomasi bahwa mouse dan keyboard bekerja di Chrome/Firefox terbaru pada pembukaan interaktif saat dokumentasi ini ditulis.
-- Stabilitas collision lingkaran pada sudut tile beruntun dan kecepatan maksimum belum dapat dipastikan hanya lewat tes saat ini.
-- Perilaku kamera pada level yang lebih pendek atau lebih sempit dari viewport perlu diuji visual.
-- Urutan enemy-free level dan batas bawah level membuat respawn fall sulit dipastikan konsisten pada semua posisi; belum ada kasus browser yang direkam.
+- Belum ada bukti uji di browser sungguhan (Chrome/Firefox) untuk mouse, keyboard, audio, panel tuning, dan tampilan menu. Panel tuning diuji dengan DOM tiruan, menu dengan konteks canvas tiruan, dan Level 3 dengan simulasi headless; tampilan visualnya belum pernah dilihat.
+- Level 3 terbukti **bisa diselesaikan** oleh skrip (urutan lengkap sampai Goal, termasuk ketiga chip). Itu belum membuktikan level itu **enak dan adil** bagi manusia, terutama bidikan ke tombol hantaman (jendela sudut sekitar 12°) dan lompatan jurang 4 tile.
+- Kenyamanan game feel dan kelayakan Level 01 dari awal sampai akhir oleh manusia belum diverifikasi; celah 6 tile (96 px) di Level 01 hampir sama dengan jarak lompat datar default Biped (≈95 px); lebar badan 12 px memberi sedikit margin, tetapi perlu dites manual.
+- Bagian "Orb" di atas diwarisi dari dokumen sebelumnya dan dicocokkan dengan nilai di `settings.js`; algoritma tabrakan diuji oleh `tests/physics.test.mjs`, tetapi belum dibaca baris demi baris ulang.

@@ -1,3 +1,6 @@
+// NOTE: `physics`, `biped`, and `orb` are intentionally NOT frozen so the in-game
+// tuning panel (F6, see TuningPanel.js) can change values at runtime. Every other
+// section stays frozen. Do not cache values from these sections at module load.
 export const CONFIG = Object.freeze({
   display: Object.freeze({
     width: 480,
@@ -25,12 +28,13 @@ export const CONFIG = Object.freeze({
     acceleration: 900,
     deceleration: 1000,
   }),
-  physics: Object.freeze({
+  physics: {
     gravity: 600,
     tileSize: 16,
     epsilon: 0.001,
-  }),
-  biped: Object.freeze({
+    crushTolerance: 0.25,
+  },
+  biped: {
     width: 12,
     height: 20,
     runSpeed: 110,
@@ -40,8 +44,8 @@ export const CONFIG = Object.freeze({
     jumpCutMultiplier: 0.45,
     coyoteTime: 0.1,
     jumpBufferTime: 0.12,
-  }),
-  orb: Object.freeze({
+  },
+  orb: {
     diameter: 10,
     radius: 5,
     maxPullDistance: 70,
@@ -64,7 +68,7 @@ export const CONFIG = Object.freeze({
     transformFeedbackTime: 0.35,
     comboGroundTime: 0.5,
     hitStopDuration: 0.05,
-  }),
+  },
   orbEnergy: Object.freeze({
     enabled: false,
   }),
@@ -94,6 +98,7 @@ export const CONFIG = Object.freeze({
     impactButtonHeight: 6,
     breakableWidth: 16,
     breakableHeight: 16,
+    breakContactMargin: 1.5,
     bumperSize: 12,
     laserWidth: 16,
     laserHeight: 16,
@@ -155,7 +160,18 @@ export const CONFIG = Object.freeze({
       debugCheckpoint: ["F4"],
       tuning: ["F6"],
       step: ["Period"],
+      menuUp: ["KeyW", "ArrowUp"],
+      menuDown: ["KeyS", "ArrowDown"],
+      confirm: ["Enter", "Space"],
+      back: ["Escape"],
+      quitToMenu: ["Backspace"],
     }),
   }),
-  levels: Object.freeze(["level_01.js", "level_02.js"]),
+  levels: Object.freeze(["level_01.js", "level_02.js", "level_03.js"]),
+  menu: Object.freeze({
+    // Dev switch: true shows every level as unlocked in Level Select.
+    unlockAllLevels: false,
+    saveKey: "unitb.save.v1",
+    visibleLevels: 5,
+  }),
 });

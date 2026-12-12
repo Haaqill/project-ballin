@@ -80,6 +80,7 @@ export function stepOrb(state, dt, level) {
       wallLeft: false,
       wallRight: false,
       impact: false,
+      impactSpeed: 0,
       resting: true,
       restCounter: state.restCounter ?? CONFIG.orb.sleepStepsRequired,
       emergencyCorrection: false,
@@ -134,6 +135,7 @@ export function stepOrb(state, dt, level) {
   next.contactTiles = contactTiles;
   next.emergencyCorrection = emergencyCorrection;
   next.impact = false;
+  next.impactSpeed = 0;
 
   if (next.ground) {
     if (Math.abs(next.vx) < CONFIG.orb.rollingRestThreshold) {
@@ -152,6 +154,9 @@ export function stepOrb(state, dt, level) {
     const impactLoss = speedBeforeImpact - speedAfterImpact;
     if (impactLoss > CONFIG.orb.attackSpeedThreshold * 0.25) {
       next.impact = true;
+      // Speed just before the bounce: breakable things judge the hit by this, not by the
+      // already-reduced speed after the bounce.
+      next.impactSpeed = speedBeforeImpact;
     }
   }
 

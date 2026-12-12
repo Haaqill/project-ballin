@@ -9,6 +9,8 @@ import { Renderer } from "./Renderer.js";
 import { Sprites } from "./Sprites.js";
 import { Audio } from "./Audio.js";
 import { MenuScene } from "./MenuScene.js";
+import { TuningPanel } from "./TuningPanel.js";
+import { SaveData } from "./SaveData.js";
 
 const canvas = document.querySelector("#game");
 const context = canvas.getContext("2d", { alpha: false });
@@ -38,6 +40,16 @@ const game = new Game({
   config: CONFIG,
 });
 game.audio = audio;
+game.save = new SaveData();
+
+// Live tuning panel. Handled here (not in a scene) so it works in every scene.
+const tuningPanel = new TuningPanel();
+game.tuningPanel = tuningPanel;
+document.addEventListener("keydown", (event) => {
+  if (!event.repeat && CONFIG.input.keys.tuning.includes(event.code)) {
+    tuningPanel.toggle();
+  }
+});
 
 game.setScene(new MenuScene(game));
 game.start();

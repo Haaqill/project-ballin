@@ -215,6 +215,7 @@ export class Player extends Entity {
         this.prevY = this.y;
       }
       this.lastImpact = next.impact;
+      this.lastImpactSpeed = next.impactSpeed ?? 0;
       this.updateCombo(dt);
     }
   }

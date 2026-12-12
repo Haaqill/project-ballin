@@ -25,7 +25,7 @@ test("level_02.json is a valid 60x20 level with required entities", () => {
 });
 
 test("CONFIG.levels lists the packaged level modules", () => {
-  assert.deepEqual(CONFIG.levels, ["level_01.js", "level_02.js"]);
+  assert.deepEqual(CONFIG.levels, ["level_01.js", "level_02.js", "level_03.js"]);
 });
 
 test("HTML entry point loads the UNIT-B bootstrap module", () => {

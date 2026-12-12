@@ -12,8 +12,8 @@ export class GameOverScene {
 
   update() {
     if (this.game.input.wasPressed("jump") || this.game.input.mouse.pressed) {
-      import("./PlayScene.js").then(({ PlayScene }) => {
-        this.game.setScene(new PlayScene(this.game));
+      import("./MenuScene.js").then(({ MenuScene }) => {
+        this.game.setScene(new MenuScene(this.game));
       });
     }
   }
@@ -32,7 +32,7 @@ export class GameOverScene {
     ctx.fillText(`Data Chips: ${this.chips} / ${this.totalChips}`, width / 2, height / 2 + 4);
     ctx.fillStyle = theme.guide;
     ctx.font = "10px monospace";
-    ctx.fillText("Press SPACE or click to play again", width / 2, height / 2 + 26);
+    ctx.fillText("Press SPACE or click for the main menu", width / 2, height / 2 + 26);
   }
 
   exit() {}

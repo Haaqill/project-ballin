@@ -16,9 +16,17 @@ export class PauseScene {
       return;
     }
     if (this.game.input.wasPressed("reload")) {
+      const levelIndex = this.previousScene?.levelIndex ?? 0;
       this.previousScene?.cleanup?.();
       import("./PlayScene.js").then(({ PlayScene }) => {
-        this.game.setScene(new PlayScene(this.game));
+        this.game.setScene(new PlayScene(this.game, levelIndex));
+      });
+      return;
+    }
+    if (this.game.input.wasPressed("quitToMenu")) {
+      this.previousScene?.cleanup?.();
+      import("./MenuScene.js").then(({ MenuScene }) => {
+        this.game.setScene(new MenuScene(this.game));
       });
     }
   }
@@ -36,7 +44,7 @@ export class PauseScene {
     ctx.fillText("PAUSED", width / 2, height / 2 - 14);
     ctx.fillStyle = theme.guide;
     ctx.font = "10px monospace";
-    ctx.fillText("P / ESC: Resume  |  R: Restart Level", width / 2, height / 2 + 12);
+    ctx.fillText("P / ESC: Resume  |  R: Restart  |  BACKSPACE: Main Menu", width / 2, height / 2 + 12);
     ctx.restore();
   }
 

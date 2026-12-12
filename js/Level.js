@@ -78,7 +78,11 @@ export class Level {
   }
 
   getTile(tx, ty) {
-    if (tx < 0 || ty < 0 || tx >= this.size.w || ty >= this.size.h) {
+    // Below the map is a void: nothing to stand on, so falling there is a death
+    // (PlayScene kills the player past the bottom edge). Left, right and top stay
+    // solid so the map is still closed on those sides.
+    if (ty >= this.size.h) return "empty";
+    if (tx < 0 || ty < 0 || tx >= this.size.w) {
       return "solid";
     }
     const px = tx * this.tileSize;
