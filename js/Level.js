@@ -14,6 +14,9 @@ const FALLBACK_TILE_COLOR = Object.freeze({
 
 // TLDR Entities that act as solid tiles: closed doors, crates, intact panels,
 // or anything exposing isSolid() (e.g. CrumblePlatform).
+const mayBlock = (entity) =>
+  typeof entity.isSolid === "function" || entity.type === "Door" || entity.type === "Crate" || entity.type === "BreakablePanel";
+
 function isBlocking(entity) {
   if (typeof entity.isSolid === "function") return entity.isSolid();
   return (
@@ -22,6 +25,9 @@ function isBlocking(entity) {
     (entity.type === "BreakablePanel" && !entity.broken)
   );
 }
+
+const overlapsView = (e, v, m) =>
+  e.x + e.width >= v.x - m && e.x <= v.x + v.width + m && e.y + e.height >= v.y - m && e.y <= v.y + v.height + m;
 
 export class Level {
   constructor(data) {
@@ -97,6 +103,15 @@ export class Level {
     }
   }
 
+  // TLDR Entities that can ever block movement; rebuilt only when the entity list changes size.
+  get blockers() {
+    if (this.blockerCount !== this.dynamicEntities.length) {
+      this.blockerCount = this.dynamicEntities.length;
+      this.blockerList = this.dynamicEntities.filter(mayBlock);
+    }
+    return this.blockerList;
+  }
+
   // TLDR ignore = entity that must not collide with itself.
   getTile(tx, ty, ignore = null) {
     // TLDR Below the map is void (falling there kills).
@@ -107,7 +122,7 @@ export class Level {
     }
     const px = tx * this.tileSize;
     const py = ty * this.tileSize;
-    for (const entity of this.dynamicEntities) {
+    for (const entity of this.blockers) {
       if (entity !== ignore && isBlocking(entity) && tileOverlapsBox(px, py, this.tileSize, entity)) return "solid";
     }
     const symbol = this.rows[ty][tx];
@@ -131,9 +146,15 @@ export class Level {
     this.electricActive = (this.electricTimer % CONFIG.level.electricCycle) < CONFIG.level.electricOnTime;
   }
 
-  render(ctx) {
-    for (let y = 0; y < this.size.h; y += 1) {
-      for (let x = 0; x < this.size.w; x += 1) {
+  // TLDR view = {x, y, width, height} in world px; only tiles and entities inside it (plus a margin) are drawn.
+  render(ctx, view = null) {
+    const margin = this.tileSize * 2;
+    const x0 = view ? Math.max(0, Math.floor((view.x - margin) / this.tileSize)) : 0;
+    const x1 = view ? Math.min(this.size.w - 1, Math.ceil((view.x + view.width + margin) / this.tileSize)) : this.size.w - 1;
+    const y0 = view ? Math.max(0, Math.floor((view.y - margin) / this.tileSize)) : 0;
+    const y1 = view ? Math.min(this.size.h - 1, Math.ceil((view.y + view.height + margin) / this.tileSize)) : this.size.h - 1;
+    for (let y = y0; y <= y1; y += 1) {
+      for (let x = x0; x <= x1; x += 1) {
         const typeName = this.getTile(x, y);
         const type = getTileType(typeName);
         if (!type || typeName === "empty") continue;
@@ -150,6 +171,7 @@ export class Level {
       }
     }
     for (const entity of this.dynamicEntities) {
+      if (view && !overlapsView(entity, view, margin)) continue;
       entity.render?.(ctx);
     }
   }

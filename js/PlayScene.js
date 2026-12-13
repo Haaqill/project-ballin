@@ -330,7 +330,7 @@ export class PlayScene {
     const aiming = this.player?.mode === "orb" && this.player.isAiming && this.player.aimAnchor;
     ctx.save();
     ctx.translate(Math.round(-cam.x + shake.x), Math.round(-cam.y + shake.y));
-    this.level.render(ctx);
+    this.level.render(ctx, { x: cam.x, y: cam.y, width: cam.width, height: cam.height });
     renderLeverPrompts(ctx, this.player, this.level);
     for (const projectile of this.projectiles) projectile.render(ctx);
     ctx.fillStyle = "#ff4060";
