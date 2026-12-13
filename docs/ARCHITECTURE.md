@@ -28,7 +28,7 @@ npx serve .
 python -m http.server 8080
 ```
 
-Buka `http://localhost:8080`. Tes: `node --test` (diuji di Node 22; 85 tes termasuk simulasi permainan headless).
+Buka `http://localhost:8080`. Tes: `node --test` (diuji di Node 22; 97 tes termasuk simulasi permainan headless).
 
 **Setelah mengubah JSON level**, jalankan `node scripts/build-level-modules.mjs`. Game memuat modul `js/level_XX.js`, bukan JSON (lihat bagian 8).
 
@@ -62,7 +62,8 @@ root/
   js/                        # SEMUA modul game, datar (tanpa subfolder)
   assets/
     data/levels/             # JSON sumber level (authoring)
-    audio/, images/          # kosong; aset dibuat prosedural lewat kode
+    audio/                   # kosong; suara dibuat prosedural lewat kode
+    images/credits/          # foto untuk layar Credits (placeholder anggota_1.png, anggota_2.png)
   scripts/build-level-modules.mjs   # JSON -> js/level_XX.js
   tests/                     # *.test.mjs (node --test) + harness.mjs (bukan tes)
   docs/                      # ARCHITECTURE.md, ADDING_CONTENT.md, SPEC.md
@@ -81,7 +82,8 @@ Folder `js/` sengaja datar; `tests/phase6.test.mjs` menguji bahwa isinya hanya f
 | Musuh | `Roller.js`, `Spiker.js`, `Turret.js`, `Projectile.js` |
 | Objek level | `Lever.js`, `Door.js`, `Crate.js`, `ImpactButton.js`, `BreakablePanel.js`, `Bumper.js`, `LaserGrid.js`, `Checkpoint.js`, `Goal.js`, `Collectible.js`, `Terminal.js` |
 | Level | `Level.js`, `TileTypes.js`, `registry.js`, `level_01.js`, `level_02.js`, `level_03.js` (dihasilkan generator) |
-| Scene | `MenuScene.js`, `LevelSelectScene.js`, `PlayScene.js`, `PauseScene.js`, `GameOverScene.js` |
+| Scene | `MenuScene.js`, `LevelSelectScene.js`, `CreditsScene.js`, `PlayScene.js`, `PauseScene.js`, `GameOverScene.js` |
+| Data credits | `credits.js` (daftar nama, NIM, foto) |
 | Progres | `SaveData.js` (localStorage), `LevelCatalog.js` (nama dan jumlah chip tiap level untuk menu) |
 | Tampilan dan suara | `Sprites.js`, `Particles.js`, `Hud.js`, `Audio.js` |
 | Debug | `DebugOverlay.js` |
@@ -89,7 +91,7 @@ Folder `js/` sengaja datar; `tests/phase6.test.mjs` menguji bahwa isinya hanya f
 ## 4. Alur Data
 
 1. `unitb-bootstrap.js` membuat `EventBus`, `Input`, `Rng`, `Time`, `Camera`, `Renderer`, `Audio`, `Game`, dan `TuningPanel`, lalu memulai `MenuScene`.
-2. `MenuScene.enter()` memasang binding tombol. Menu menawarkan CONTINUE (atau NEW GAME bila belum ada save) dan LEVEL SELECT. `LevelSelectScene` menampilkan level terkunci/terbuka; memulai level membuat `new PlayScene(game, index)`.
+2. `MenuScene.enter()` memasang binding tombol. Menu menawarkan CONTINUE (atau NEW GAME bila belum ada save), LEVEL SELECT, dan CREDITS. `LevelSelectScene` menampilkan level terkunci/terbuka; memulai level membuat `new PlayScene(game, index)`.
 3. `PlayScene` memuat `./level_XX.js` lewat `import()` dinamis (nama dari `CONFIG.levels[levelIndex]`), membuat `Level`, dan mencari entity `PlayerStart`. Error pemuatan disimpan di `loadingError`.
 4. `Game.frame()` mengisi akumulator dan memanggil `scene.update(dt)` per fixed step 1/120 s (maksimum 12 per frame). `dt` sudah dikalikan `timeScale`.
 5. `PlayScene.update` menangani tombol debug, pause, reload; lalu `Player.update` (memanggil `stepBiped` atau `stepOrb`), `updateEntities`, input bidik Orb, hit-stop/shake, deteksi jatuh, dan kamera.
@@ -161,6 +163,7 @@ Orb menyala dan bisa mengalahkan musuh jika laju ≥ `attackSpeedThreshold`. Orb
 - Chip hanya disimpan saat level **selesai**, bukan saat dikumpulkan.
 - `CONFIG.menu.unlockAllLevels = true` membuka semua level di Level Select (saklar pengembangan; default `false`).
 - `MenuScene` dan `LevelSelectScene` digambar di canvas, tanpa DOM. Mouse: hover memilih, klik mengonfirmasi (hover hanya aktif setelah mouse bergerak). `LevelSelectScene` menggulir bila level lebih banyak dari `CONFIG.menu.visibleLevels`. Level terkunci menampilkan "LOCKED" dan umpan balik merah bila dipilih.
+- **Credits:** `CreditsScene` menampilkan kartu per orang (foto, nama, NIM) dari daftar `CREDITS` di `js/credits.js`. Jumlah orang tidak dibatasi: `CONFIG.credits.perPage` (3) orang per halaman, sisanya berpindah halaman dengan A/D atau panah, atau klik tombol `<` `>`. Foto dimuat lewat `Image` dari path relatif ke `index.html`, dipotong ke rasio 84:108 tanpa peregangan (`coverRect`); bila `photo` bernilai `null`, file hilang, atau belum selesai dimuat, ditampilkan siluet dengan inisial. Nama dan NIM yang panjang diperkecil otomatis (`fitFontSize`, 12→8 px). Esc, Enter, atau klik BACK kembali ke menu.
 - `LevelCatalog.js` mengimpor modul level hanya untuk membaca `meta.name` dan menghitung `Collectible`; kegagalan satu level tidak merusak menu.
 
 ### Panel tuning (F6)
@@ -295,6 +298,7 @@ Tidak sesuai atau belum ada dibanding `SPEC.md`:
 - **`Crate` tidak bisa didorong.** Peti padat bagi pemain, jadi pemain berhenti tepat di tepinya dan `PlayScene` (yang membutuhkan overlap) tidak pernah memanggil `push`. Level 3 sengaja tidak memakai peti. (Dan `push` menggeser 24 px per frame.)
 - `BreakablePanel` selalu 1 tile (16×16); `props.heightTiles` pada data level (dipakai `level_02`) diabaikan.
 - Menu belum punya opsi hapus save atau game baru saat sudah ada progres (gunakan Level Select untuk level 1), dan tidak ada pengaturan volume.
+- Isi `js/credits.js` dan foto di `assets/images/credits/` masih **placeholder** ("NAMA ANGGOTA 1/2", NIM 000...); harus diganti dengan data asli.
 - `level_02` belum diuji ulang end-to-end setelah perbaikan panel dan void; panelnya sebelumnya tidak mungkin pecah lewat gameplay.
 - Turret hanya membidik posisi pemain saat menembak (tanpa prediksi), sehingga pemain yang terus bergerak hampir selalu lolos; ancamannya nyata terutama bagi Orb yang diam.
 - `Level.validate` tidak memeriksa tipe entity atau `PlayerStart`; itu terjadi belakangan (bagian 8).
@@ -312,6 +316,7 @@ Tidak sesuai atau belum ada dibanding `SPEC.md`:
 - **Fase 5:** `Sprites`, `Audio`, `Particles`, `Hud`, `Terminal`, latar parallax, `PauseScene`, `GameOverScene`, `level_01` (120×30, 10 bagian), `level_02`.
 - **Restruktur:** semua modul dipindah ke `js/` datar; level dimuat sebagai modul JS hasil generator.
 - **Fase 6:** `DebugOverlay` (F1–F4), progres multi-level, panel tuning F6 (`TuningModel`, `TuningPanel`), tes `tuning.test.mjs`, penulisan ulang dokumen ini, dan `ADDING_CONTENT.md`.
+- **Credits:** tombol CREDITS di menu utama, `CreditsScene`, data `credits.js` (2 orang, bisa bertambah), tes `credits.test.mjs`.
 - **Fase 7:** perbaikan jatuh ke void (di bawah peta kini kosong), `BreakablePanel` yang kini bisa dipecahkan lewat fisika nyata, deteksi remuk berbasis penetrasi lingkaran (sebelumnya Orb yang menggelinding bisa mati "remuk"), tombol R di pause memulai level yang benar. Menu utama (Continue, Level Select), `SaveData`, `level_03` "Ruang Kontrol", harness simulasi headless, tes `phase7` dan `level03`.
 
 ### Bagian yang Tidak Bisa Dipastikan

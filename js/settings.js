@@ -174,4 +174,8 @@ export const CONFIG = Object.freeze({
     saveKey: "unitb.save.v1",
     visibleLevels: 5,
   }),
+  credits: Object.freeze({
+    // People shown per credits page; more people than this page automatically.
+    perPage: 3,
+  }),
 });

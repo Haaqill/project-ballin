@@ -7,7 +7,7 @@ const ITEM_GAP = 6;
 const FIRST_ITEM_Y = 138;
 
 /**
- * Main menu: CONTINUE (or NEW GAME when there is no save) and LEVEL SELECT.
+ * Main menu: CONTINUE (or NEW GAME when there is no save), LEVEL SELECT and CREDITS.
  * Keyboard: menuUp/menuDown + confirm. Mouse: hover selects, click confirms.
  */
 export class MenuScene {
@@ -26,6 +26,7 @@ export class MenuScene {
     return [
       { id: hasProgress ? "continue" : "new", label: hasProgress ? "CONTINUE" : "NEW GAME" },
       { id: "levels", label: "LEVEL SELECT" },
+      { id: "credits", label: "CREDITS" },
     ];
   }
 
@@ -77,6 +78,12 @@ export class MenuScene {
   activate(item) {
     if (!item || this.starting) return;
     this.game.audio?.unlock();
+    if (item.id === "credits") {
+      import("./CreditsScene.js").then(({ CreditsScene }) => {
+        this.game.setScene(new CreditsScene(this.game));
+      });
+      return;
+    }
     if (item.id === "levels") {
       import("./LevelSelectScene.js").then(({ LevelSelectScene }) => {
         this.game.setScene(new LevelSelectScene(this.game));

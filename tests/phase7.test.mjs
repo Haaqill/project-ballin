@@ -277,11 +277,11 @@ const release = (input, code) => {
   input.onKeyUp({ code, preventDefault() {} });
 };
 
-test("main menu without a save offers NEW GAME and LEVEL SELECT", async () => {
+test("main menu without a save offers NEW GAME, LEVEL SELECT and CREDITS", async () => {
   const { game } = menuGame({ save: new SaveData(memoryStorage(), 3) });
   await withInput(game);
   const menu = new MenuScene(game);
-  assert.deepEqual(menu.items.map((i) => i.label), ["NEW GAME", "LEVEL SELECT"]);
+  assert.deepEqual(menu.items.map((i) => i.label), ["NEW GAME", "LEVEL SELECT", "CREDITS"]);
 });
 
 test("main menu with a save offers CONTINUE and starts the saved level", async () => {
@@ -291,7 +291,7 @@ test("main menu with a save offers CONTINUE and starts the saved level", async (
   const input = await withInput(game);
   const menu = new MenuScene(game);
   menu.enter();
-  assert.deepEqual(menu.items.map((i) => i.label), ["CONTINUE", "LEVEL SELECT"]);
+  assert.deepEqual(menu.items.map((i) => i.label), ["CONTINUE", "LEVEL SELECT", "CREDITS"]);
   press(input, "Enter");
   menu.update(1 / 60);
   input.endFrame();
@@ -309,7 +309,10 @@ test("menu keyboard navigation wraps and LEVEL SELECT opens the level list", asy
   press(input, "ArrowDown"); menu.update(1 / 60); input.endFrame(); release(input, "ArrowDown");
   assert.equal(menu.selected, 1);
   press(input, "ArrowDown"); menu.update(1 / 60); input.endFrame(); release(input, "ArrowDown");
-  assert.equal(menu.selected, 0, "wraps around");
+  press(input, "ArrowDown"); menu.update(1 / 60); input.endFrame(); release(input, "ArrowDown");
+  assert.equal(menu.selected, 0, "wraps around after the last item");
+  press(input, "ArrowUp"); menu.update(1 / 60); input.endFrame(); release(input, "ArrowUp");
+  assert.equal(menu.selected, 2, "wraps upwards to the last item");
   press(input, "ArrowUp"); menu.update(1 / 60); input.endFrame(); release(input, "ArrowUp");
   assert.equal(menu.selected, 1);
   press(input, "Space"); menu.update(1 / 60); input.endFrame(); release(input, "Space");

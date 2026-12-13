@@ -17,6 +17,7 @@ Semua file JavaScript diletakkan langsung di `js/` (tanpa subfolder). Saat menam
 | Sprite baru | `js/Sprites.js` |
 | Suara baru | `js/Audio.js` |
 | Nilai tuning baru | `js/settings.js`, `js/TuningModel.js` |
+| Orang di Credits | `js/credits.js`, foto di `assets/images/credits/` |
 
 ## 1. Musuh baru
 
@@ -319,7 +320,26 @@ Konvensi nama: `<objek>_<status>`, mis. `roller_active`, `roller_dead`, `lever_o
 3. Pastikan kode yang memakai nilai itu membacanya dari `CONFIG` **saat dipakai**, bukan menyimpannya di variabel level modul atau di konstruktor. Kalau tidak, slider tidak berpengaruh sampai level dimuat ulang.
 4. Untuk menyimpan hasil tuning: tekan "Salin nilai" di panel dan tempel ke `settings.js`.
 
-## 7. Sebelum menyelesaikan tugas apa pun
+## 7. Orang baru di Credits
+
+Layar Credits (tombol CREDITS di menu utama) membaca satu daftar: `js/credits.js`. Tidak ada kode lain yang perlu diubah.
+
+1. Tambahkan objek ke array `CREDITS`:
+
+   ```js
+   { name: "Nama Lengkap", id: "2310123456", photo: "assets/images/credits/nama.png" },
+   ```
+
+   - `name`: nama yang ditampilkan. Nama panjang diperkecil otomatis (sampai 8 px), tetapi nama yang sangat panjang tetap bisa terpotong; singkat bila perlu.
+   - `id`: nomor induk (NIM) **sebagai string**, supaya angka nol di depan tidak hilang.
+   - `photo`: path relatif terhadap `index.html`, atau `null` untuk siluet berinisial.
+2. Taruh fotonya di `assets/images/credits/`. Gunakan foto potret (rasio sekitar 3:4, mis. 300×400 px). Foto dipotong dari tengah agar pas, tidak diregangkan, jadi wajah sebaiknya di tengah bingkai. Format PNG/JPG/WebP. Ukuran file kecil (di bawah ±200 KB) lebih baik.
+3. Bila ada lebih dari `CONFIG.credits.perPage` (3) orang, layar otomatis berhalaman; pemain berpindah dengan A/D, panah, atau tombol `<` `>`.
+4. Jalankan `node --test`: tes `credits.test.mjs` memastikan setiap entri punya nama dan NIM berupa string, dan file foto yang disebut benar-benar ada.
+
+Dua entri bawaan adalah **placeholder**. Ganti `name` dan `id`, lalu timpa `anggota_1.png` dan `anggota_2.png` dengan foto asli (atau ubah `photo` agar menunjuk file lain). Bila foto gagal dimuat (path salah), layar tetap jalan dan menampilkan siluet.
+
+## 8. Sebelum menyelesaikan tugas apa pun
 
 - [ ] `node --test` lolos.
 - [ ] Tidak ada angka ajaib baru di luar `settings.js`.
