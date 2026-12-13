@@ -2,7 +2,7 @@ import { CONFIG } from "./settings.js";
 import { PALETTE } from "./palette.js";
 import { TEXT } from "./strings.js";
 import { openScene } from "./scenes.js";
-import { fillBackground, drawHeading, drawHint } from "./ui.js";
+import { fillBackground, drawHeading, drawHint, cue } from "./ui.js";
 import { formatTime, shareText } from "./RunStats.js";
 
 const RANK_COLORS = Object.freeze({ S: PALETTE.gold, A: PALETTE.green, B: PALETTE.cyan, C: PALETTE.guide });
@@ -23,6 +23,7 @@ export class GameOverScene {
     nextIndex = null,
   } = {}) {
     this.game = game;
+    this.sceneId = won ? "win" : "lose";
     this.won = won;
     this.chips = chips;
     this.totalChips = totalChips;
@@ -54,6 +55,7 @@ export class GameOverScene {
       const retry = input.wasPressed("reload") || input.wasPressed("jump") || input.wasPressed("confirm") || input.mouse.pressed;
       if (!retry && !input.wasPressed("back")) return;
       this.leaving = true;
+      cue(this.game, retry ? "start" : "back");
       if (retry) openScene(this.game, "play", this.levelIndex);
       else openScene(this.game, "menu");
       return;
@@ -64,11 +66,13 @@ export class GameOverScene {
     }
     if (this.stats && input.wasPressed("reload")) {
       this.leaving = true;
+      cue(this.game, "start");
       openScene(this.game, "play", this.levelIndex);
       return;
     }
     if (input.wasPressed("jump") || input.wasPressed("confirm") || input.mouse.pressed) {
       this.leaving = true;
+      cue(this.game, "confirm");
       if (this.nextIndex !== null && this.nextIndex !== undefined) openScene(this.game, "play", this.nextIndex);
       else openScene(this.game, "menu");
     }

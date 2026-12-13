@@ -223,7 +223,16 @@ function buildLevel(design, index) {
   const plan = planChunks(design, pool, rng);
   const chipEvery = Math.floor(plan.length / LAYOUT.chips);
   let chips = 0;
+  const darkStart = index >= LAYOUT.dark.fromLevel ? Math.floor(plan.length * LAYOUT.dark.at) : -1;
+  let darkFrom = 0;
   plan.forEach((kind, i) => {
+    if (i === darkStart) darkFrom = track.x;
+    if (darkStart >= 0 && i === darkStart + LAYOUT.dark.chunks) {
+      track.add("DarkZone", darkFrom, 0, { widthTiles: track.x - darkFrom, heightTiles: LAYOUT.height });
+    }
+    if (darkStart >= 0 && i >= darkStart && i < darkStart + LAYOUT.dark.chunks && i % LAYOUT.dark.lampEvery === 0) {
+      track.add("Lamp", track.x + 1, track.ground);
+    }
     if (i > 0 && i % LAYOUT.checkpointEvery === 0) track.add("Checkpoint", track.x + 1, track.ground);
     if (i % chipEvery === 1 && chips < LAYOUT.chips) {
       track.add("Collectible", track.x + 2, track.ground - 2);

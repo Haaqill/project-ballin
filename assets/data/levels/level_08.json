@@ -225,14 +225,20 @@
       }
     },
     {
+      "type": "Lamp",
+      "id": "lamp_22",
+      "x": 2832,
+      "y": 224
+    },
+    {
       "type": "PopSpike",
-      "id": "popspike_22",
+      "id": "popspike_23",
       "x": 2864,
       "y": 224
     },
     {
       "type": "SawBlade",
-      "id": "sawblade_23",
+      "id": "sawblade_24",
       "x": 2960,
       "y": 160,
       "props": {
@@ -241,32 +247,44 @@
       }
     },
     {
+      "type": "Lamp",
+      "id": "lamp_25",
+      "x": 3040,
+      "y": 224
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_24",
+      "id": "checkpoint_26",
       "x": 3040,
       "y": 224
     },
     {
       "type": "JumpPad",
-      "id": "jumppad_25",
+      "id": "jumppad_27",
       "x": 3136,
       "y": 304
     },
     {
       "type": "Turret",
-      "id": "turret_26",
+      "id": "turret_28",
       "x": 3360,
       "y": 208
     },
     {
+      "type": "Lamp",
+      "id": "lamp_29",
+      "x": 3376,
+      "y": 208
+    },
+    {
       "type": "ShieldPickup",
-      "id": "shieldpickup_27",
+      "id": "shieldpickup_30",
       "x": 3376,
       "y": 192
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_28",
+      "id": "blinkblock_31",
       "x": 3424,
       "y": 208,
       "props": {
@@ -276,7 +294,7 @@
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_29",
+      "id": "blinkblock_32",
       "x": 3488,
       "y": 208,
       "props": {
@@ -286,7 +304,7 @@
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_30",
+      "id": "blinkblock_33",
       "x": 3552,
       "y": 208,
       "props": {
@@ -296,31 +314,41 @@
     },
     {
       "type": "PopSpike",
-      "id": "popspike_31",
+      "id": "popspike_34",
       "x": 3680,
       "y": 208
     },
     {
+      "type": "DarkZone",
+      "id": "darkzone_35",
+      "x": 2816,
+      "y": 0,
+      "props": {
+        "widthTiles": 57,
+        "heightTiles": 24
+      }
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_32",
+      "id": "checkpoint_36",
       "x": 3744,
       "y": 208
     },
     {
       "type": "Turret",
-      "id": "turret_33",
+      "id": "turret_37",
       "x": 4000,
       "y": 304
     },
     {
       "type": "Collectible",
-      "id": "collectible_34",
+      "id": "collectible_38",
       "x": 4032,
       "y": 272
     },
     {
       "type": "CrumblePlatform",
-      "id": "crumbleplatform_35",
+      "id": "crumbleplatform_39",
       "x": 4032,
       "y": 304,
       "props": {
@@ -329,7 +357,7 @@
     },
     {
       "type": "SawBlade",
-      "id": "sawblade_36",
+      "id": "sawblade_40",
       "x": 4224,
       "y": 240,
       "props": {
@@ -339,13 +367,13 @@
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_37",
+      "id": "checkpoint_41",
       "x": 4304,
       "y": 304
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_38",
+      "id": "blinkblock_42",
       "x": 4352,
       "y": 304,
       "props": {
@@ -355,7 +383,7 @@
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_39",
+      "id": "blinkblock_43",
       "x": 4416,
       "y": 304,
       "props": {
@@ -365,7 +393,7 @@
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_40",
+      "id": "blinkblock_44",
       "x": 4480,
       "y": 304,
       "props": {
@@ -375,7 +403,7 @@
     },
     {
       "type": "WindZone",
-      "id": "windzone_41",
+      "id": "windzone_45",
       "x": 4752,
       "y": 240,
       "props": {
@@ -386,37 +414,37 @@
     },
     {
       "type": "Drone",
-      "id": "drone_42",
+      "id": "drone_46",
       "x": 5008,
       "y": 256
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_43",
+      "id": "checkpoint_47",
       "x": 5056,
       "y": 304
     },
     {
       "type": "PopSpike",
-      "id": "popspike_44",
+      "id": "popspike_48",
       "x": 5232,
       "y": 208
     },
     {
       "type": "ShieldPickup",
-      "id": "shieldpickup_45",
+      "id": "shieldpickup_49",
       "x": 5296,
       "y": 192
     },
     {
       "type": "PopSpike",
-      "id": "popspike_46",
+      "id": "popspike_50",
       "x": 5328,
       "y": 208
     },
     {
       "type": "Goal",
-      "id": "goal_47",
+      "id": "goal_51",
       "x": 5584,
       "y": 208
     }

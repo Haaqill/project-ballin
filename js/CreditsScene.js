@@ -3,7 +3,7 @@ import { PALETTE } from "./palette.js";
 import { TEXT } from "./strings.js";
 import { CREDITS } from "./credits.js";
 import { openScene } from "./scenes.js";
-import { PointerTracker, hit, fillBackground, drawHeading, drawRowBox, drawHint } from "./ui.js";
+import { PointerTracker, hit, fillBackground, drawHeading, drawRowBox, drawHint, cue } from "./ui.js";
 
 // TLDR Source rect cropped to cover the destination, centred, never stretched.
 export function coverRect(srcW, srcH, dstW, dstH) {
@@ -39,10 +39,11 @@ function loadPhoto(src) {
   return entry;
 }
 
-// TLDR Credits: name, photo and NIM per person, paged when many.
+// TLDR Credits: name, photo and NRP per person, paged when many.
 export class CreditsScene {
   constructor(game, people = CREDITS) {
     this.game = game;
+    this.sceneId = "credits";
     this.people = people;
     this.page = 0;
     this.photos = [];
@@ -86,6 +87,7 @@ export class CreditsScene {
   changePage(step) {
     if (this.pageCount <= 1) return;
     this.page = (this.page + step + this.pageCount) % this.pageCount;
+    cue(this.game, "page");
   }
 
   update() {
@@ -103,7 +105,10 @@ export class CreditsScene {
       else if (button === "prev") this.changePage(-1);
       else if (button === "next") this.changePage(1);
     }
-    if (goBack) openScene(this.game, "menu");
+    if (goBack) {
+      cue(this.game, "back");
+      openScene(this.game, "menu");
+    }
   }
 
   visiblePeople() {
@@ -184,9 +189,9 @@ export class CreditsScene {
     this.drawFitted(ctx, person.name ?? "", centerX, rect.y + c.nameY, maxW, c.nameFontStart, c.nameFontMin);
     ctx.fillStyle = theme.guide;
     ctx.font = CONFIG.ui.fonts.small;
-    ctx.fillText(TEXT.credits.nimLabel, centerX, rect.y + c.nimLabelY);
+    ctx.fillText(TEXT.credits.idLabel, centerX, rect.y + c.idLabelY);
     ctx.fillStyle = theme.playerAccent;
-    this.drawFitted(ctx, String(person.id ?? ""), centerX, rect.y + c.nimY, maxW, c.nimFontStart, c.nimFontMin);
+    this.drawFitted(ctx, String(person.id ?? ""), centerX, rect.y + c.idY, maxW, c.idFontStart, c.idFontMin);
   }
 
   drawButton(ctx, rect, label, active) {

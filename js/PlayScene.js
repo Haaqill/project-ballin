@@ -10,8 +10,14 @@ import { PlayEffects } from "./PlayEffects.js";
 import { updateEntities } from "./EntityUpdater.js";
 import { findTileDeath, penetrationInto } from "./TileHazards.js";
 import { absorbHit, resetKit } from "./abilities.js";
+import { PlayerJuice } from "./PlayerJuice.js";
+import { Darkness } from "./darkness.js";
+import { PostFx } from "./PostFx.js";
+import { renderBackdrop, renderSpotlight, applyOutline } from "./Readability.js";
 import { renderScenery } from "./Scenery.js";
 import { updateOrbAim } from "./OrbAim.js";
+import { PlayerAudio } from "./PlayerAudio.js";
+import { EntityAudio } from "./EntityAudio.js";
 import {
   renderLoading,
   renderBackground,
@@ -28,6 +34,7 @@ const findStart = (level) => level.entities.find((entity) => entity.type === "Pl
 export class PlayScene {
   constructor(game, levelIndex = 0) {
     this.game = game;
+    this.sceneId = "play";
     this.levelIndex = levelIndex;
     this.level = null;
     this.player = null;
@@ -35,6 +42,9 @@ export class PlayScene {
     this.debugOverlay = new DebugOverlay();
     this.particles = new Particles(game.rng);
     this.hud = new Hud(game.bus);
+    this.juice = new PlayerJuice();
+    this.postFx = new PostFx();
+    this.darkness = new Darkness();
     this.effects = new PlayEffects(game, this.particles, () => this.player);
     this.projectiles = [];
     this.deathTimer = 0;
@@ -42,6 +52,8 @@ export class PlayScene {
     this.trailTimer = 0;
     this.activeTerminalText = null;
     this.stats = new RunStats();
+    this.playerAudio = new PlayerAudio(game.audio);
+    this.entityAudio = new EntityAudio(game.audio);
     this.unsubscribers = [
       ...this.effects.bind(game.bus),
       game.bus.on("orb:launched", () => {
@@ -115,12 +127,16 @@ export class PlayScene {
       this.deathCause = null;
       this.game.time?.setTimeScale(CONFIG.time.defaultTimeScale);
       this.particles.clear();
+      this.postFx.reset();
       const totalChips = this.level.dynamicEntities.filter((e) => e.type === "Collectible").length;
       this.hud.reset(totalChips || CONFIG.hud.totalCollectibles);
       this.stats.reset();
       this.intro = 0;
       this.marks = [];
       this.hud.showTitle(this.levelIndex + 1, this.level.meta?.name ?? "");
+      this.playerAudio.reset();
+      this.entityAudio.reset();
+      this.game.bus.emit("level:loaded", { index: this.levelIndex, theme: this.level.meta?.theme });
     } catch (error) {
       this.loadingError = error instanceof Error ? error.message : String(error);
     }
@@ -158,9 +174,13 @@ export class PlayScene {
     }
     if (!this.level || !this.player) return;
     this.particles.update(dt);
-    this.hud.update(dt, this.player);
+    this.hud.update(dt, this.player, this.stats, this.level);
+    this.juice.update(dt, this.player);
+    this.darkness.update(dt, this.player, this.level);
     if (this.deathTimer > 0) {
       this.deathTimer -= dt;
+      this.player.justJumped = false;
+      this.player.justLanded = false;
       if (this.deathTimer <= 0) this.respawn();
       return;
     }
@@ -179,10 +199,11 @@ export class PlayScene {
     this.stats.tick(dt);
     this.stats.noteCombo(this.player.combo ?? 0);
     this.player.update(dt, input, this.level);
-    this.playMovementFeedback();
+    this.playMovementFeedback(dt);
     this.updateOrbTrail(dt);
     this.activeTerminalText = null;
     this.updateWorld(dt);
+    this.entityAudio.update(dt, { level: this.level, player: this.player, projectiles: this.projectiles });
     this.reportPhysicsWarnings();
     this.updateOrbMode();
     if (this.player.y > this.level.pixelHeight + CONFIG.physics.tileSize) {
@@ -196,13 +217,11 @@ export class PlayScene {
     return penetrationInto(this.player, tileX, tileY);
   }
 
-  playMovementFeedback() {
+  // TLDR Movement sounds live in PlayerAudio; here only the landing dust.
+  playMovementFeedback(dt) {
     const p = this.player;
-    if (p.justJumped) this.game.audio?.play("jump");
-    if (p.justLanded) {
-      this.game.audio?.play("land");
-      this.effects.landingDust(p);
-    }
+    this.playerAudio.update(dt, p, this.level);
+    if (p.justLanded) this.effects.landingDust(p);
   }
 
   // TLDR Spawn a trail particle every trailInterval while orb is fast.
@@ -295,6 +314,7 @@ export class PlayScene {
     this.deathCause = null;
     this.player.dashTimer = 0;
     for (const entity of this.level.dynamicEntities) entity.reset?.(this.player.checkpoint);
+    this.game.bus.emit("player:respawned");
   }
 
   render(ctx, camera, alpha = 1) {
@@ -305,6 +325,7 @@ export class PlayScene {
     const cam = this.game.camera;
     renderBackground(ctx, cam.x, this.level.meta?.theme);
     renderScenery(ctx, cam.x);
+    renderBackdrop(ctx);
     const shake = cam.getOffset(this.game.rng);
     const aiming = this.player?.mode === "orb" && this.player.isAiming && this.player.aimAnchor;
     ctx.save();
@@ -315,17 +336,33 @@ export class PlayScene {
     ctx.fillStyle = "#ff4060";
     for (const [mx, my] of this.marks ?? []) ctx.fillText("x", mx, my + 14);
     this.particles.render(ctx);
-    this.player?.render(ctx, alpha);
+    if (this.player) {
+      renderSpotlight(ctx, this.player);
+      this.juice.renderGhosts(ctx);
+      ctx.save();
+      this.juice.applyTransform(ctx, this.player);
+      applyOutline(ctx);
+      this.player.render(ctx, alpha);
+      ctx.restore();
+    }
     if (aiming) renderAimTrajectory(ctx, this.player, this.level);
     ctx.restore();
+    if (this.player) this.darkness.render(ctx, cam, this.player, this.level);
+    this.postFx.apply(ctx, { speed: this.player ? Math.hypot(this.player.vx, this.player.vy) : 0 });
     if (aiming) renderAimDragIndicator(ctx, this.player);
 
     this.hud.render(ctx, {
       player: this.player,
-      muted: this.game.audio?.muted ?? false,
       terminalText: this.activeTerminalText,
       stats: this.stats,
-      playerScreenBottom: this.player ? this.player.y + this.player.height - cam.y : 0,
+      level: this.level,
+      screen: this.player
+        ? {
+          x: this.player.x + this.player.width / 2 - cam.x,
+          top: this.player.y - cam.y,
+          bottom: this.player.y + this.player.height - cam.y,
+        }
+        : undefined,
     });
     this.debugOverlay.render(ctx, {
       player: this.player,

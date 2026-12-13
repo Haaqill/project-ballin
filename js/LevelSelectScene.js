@@ -4,7 +4,7 @@ import { TEXT } from "./strings.js";
 import { loadAllLevelInfo } from "./LevelCatalog.js";
 import { openScene } from "./scenes.js";
 import { formatTime } from "./RunStats.js";
-import { PointerTracker, hit, fillBackground, drawHeading, drawRowBox, drawHint } from "./ui.js";
+import { PointerTracker, hit, fillBackground, drawHeading, drawRowBox, drawHint, cue } from "./ui.js";
 
 const RANK_COLORS = Object.freeze({ S: PALETTE.gold, A: PALETTE.green, B: PALETTE.cyan, C: PALETTE.guide });
 
@@ -12,6 +12,7 @@ const RANK_COLORS = Object.freeze({ S: PALETTE.gold, A: PALETTE.green, B: PALETT
 export class LevelSelectScene {
   constructor(game) {
     this.game = game;
+    this.sceneId = "levels";
     const save = game.save;
     this.selected = save?.hasProgress() ? save.continueLevel() : 0;
     this.scroll = 0;
@@ -69,6 +70,7 @@ export class LevelSelectScene {
     this.denyTimer = Math.max(0, this.denyTimer - dt);
     this.resetTimer = Math.max(0, this.resetTimer - dt);
     const input = this.game.input;
+    const before = this.selected;
     if (input.wasPressed("resetSave")) this.requestReset();
     if (input.wasPressed("menuUp")) this.selected = (this.selected + this.count - 1) % this.count;
     if (input.wasPressed("menuDown")) this.selected = (this.selected + 1) % this.count;
@@ -78,9 +80,11 @@ export class LevelSelectScene {
       const hovered = this.rowAt(mouse.x, mouse.y);
       if (hovered >= 0) this.selected = hovered;
     }
+    if (this.selected !== before) cue(this.game, "move");
     this.keepSelectionVisible();
 
     if (input.wasPressed("back")) {
+      cue(this.game, "back");
       openScene(this.game, "menu");
       return;
     }
@@ -92,8 +96,10 @@ export class LevelSelectScene {
   requestReset() {
     if (this.resetTimer <= 0) {
       this.resetTimer = CONFIG.menu.resetConfirmTime;
+      cue(this.game, "warn");
       return;
     }
+    cue(this.game, "reset");
     this.resetTimer = 0;
     this.game.save?.reset();
     this.selected = 0;
@@ -103,9 +109,11 @@ export class LevelSelectScene {
     if (this.starting) return;
     if (!this.isUnlocked(this.selected)) {
       this.denyTimer = CONFIG.ui.levelSelect.denyTime;
+      cue(this.game, "deny");
       return;
     }
     this.starting = true;
+    cue(this.game, "start");
     this.game.audio?.unlock();
     openScene(this.game, "play", this.selected);
   }

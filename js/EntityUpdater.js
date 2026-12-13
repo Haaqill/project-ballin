@@ -39,7 +39,7 @@ export const UPDATERS = Object.freeze({
   },
   ImpactButton: (e, c) => e.update(c.dt, c.player, c.level, c.game.bus),
   BreakablePanel: playerBus,
-  Bumper: (e, c) => e.update(c.dt, c.player),
+  Bumper: playerBus,
   LaserGrid: playerBus,
   Checkpoint: playerBus,
   FakeWall: (e, c) => e.update(c.dt, c.player),
@@ -60,6 +60,7 @@ export const UPDATERS = Object.freeze({
 
   Jammer: (e, c) => e.update(c.dt, c.player),
   ShieldPickup: (e, c) => e.update(c.dt, c.player),
+  Lamp: (e, c) => e.update(c.dt, c.player),
   ModeZone: (e, c) => e.update(c.dt, c.player, c.level),
   Goal: (e, c) => e.update(c.dt, c.player, c.game.bus, c.level),
   Collectible: playerBus,

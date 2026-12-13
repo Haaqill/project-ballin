@@ -54,9 +54,10 @@ document.addEventListener("keydown", (event) => {
 
 // TLDR Volume keys work in every scene.
 document.addEventListener("keydown", (event) => {
-  const { volumeDown, volumeUp } = CONFIG.input.keys;
+  const { volumeDown, volumeUp, musicToggle } = CONFIG.input.keys;
   if (volumeDown.includes(event.code)) audio.stepVolume(-1);
   if (volumeUp.includes(event.code)) audio.stepVolume(1);
+  if (musicToggle.includes(event.code) && !event.repeat) audio.toggleChannel("music");
 });
 
 game.setScene(new MenuScene(game));

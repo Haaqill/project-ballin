@@ -12,6 +12,8 @@ export const LAYOUT = Object.freeze({
   checkpointEvery: 2,
   chips: 3,
   shieldEvery: 6,
+  // unlit stretch: starts at chunk "at" (fraction of the level) and lasts "chunks"
+  dark: { fromLevel: 2, at: 0.5, chunks: 3, lampEvery: 1 },
 });
 
 export const HAZARDS = Object.freeze({

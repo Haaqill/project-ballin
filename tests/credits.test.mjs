@@ -41,12 +41,12 @@ const key = (input, code, scene) => {
 };
 const person = (n) => ({ name: `Person ${n}`, id: `00${n}`, photo: null });
 
-test("credits data: at least two people, each with a name, an NIM string and an existing photo file", () => {
+test("credits data: at least two people, each with a name, an NRP string and an existing photo file", () => {
   assert.ok(CREDITS.length >= 2);
   for (const entry of CREDITS) {
     assert.equal(typeof entry.name, "string");
     assert.ok(entry.name.length > 0);
-    assert.equal(typeof entry.id, "string", "NIM is text so leading zeros survive");
+    assert.equal(typeof entry.id, "string", "NRP is text so leading zeros survive");
     if (entry.photo !== null) {
       assert.ok(fs.existsSync(new URL(`../${entry.photo}`, import.meta.url)), `photo exists: ${entry.photo}`);
     }
@@ -76,14 +76,14 @@ test("fitFontSize shrinks long text to fit and stops at the minimum", () => {
   assert.equal(fitFontSize(measure, "X".repeat(200), 118, 12, 8), 8);
 });
 
-test("credits render for two people and draw each name and NIM", async () => {
+test("credits render for two people and draw each name and NRP", async () => {
   const { scene } = await setup();
   const calls = [];
   scene.render(fakeCtx(calls));
   const texts = calls.filter((c) => c[0] === "fillText").map((c) => c[1]);
   for (const entry of CREDITS) {
     assert.ok(texts.includes(entry.name), `draws name ${entry.name}`);
-    assert.ok(texts.includes(entry.id), `draws NIM ${entry.id}`);
+    assert.ok(texts.includes(entry.id), `draws NRP ${entry.id}`);
   }
   assert.ok(texts.includes("CREDITS"));
   assert.ok(texts.includes("BACK"));

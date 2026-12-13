@@ -45,6 +45,8 @@ Buka `http://localhost:8080`. Tes: `node --test` (diuji di Node 22; 97 tes terma
 | W/S atau panah, Enter/Space atau klik (menu) | Pilih dan konfirmasi; Esc kembali dari Level Select |
 | R | Muat ulang level |
 | M | Mute |
+| N | Musik on/off |
+| - / = | Volume master |
 | F1 | Overlay debug |
 | F2 | Hitbox entity |
 | F3 | God mode (mengabaikan semua kematian kecuali jatuh) |
@@ -62,7 +64,7 @@ root/
   js/                        # SEMUA modul game, datar (tanpa subfolder)
   assets/
     data/levels/             # JSON sumber level (authoring)
-    audio/                   # kosong; suara dibuat prosedural lewat kode
+    audio/                   # kosong; semua suara dan musik dibuat prosedural lewat kode
     images/credits/          # foto untuk layar Credits (placeholder anggota_1.png, anggota_2.png)
   scripts/build-level-modules.mjs   # JSON -> js/level_XX.js
   tests/                     # *.test.mjs (node --test) + harness.mjs (bukan tes)
@@ -83,9 +85,10 @@ Folder `js/` sengaja datar; `tests/phase6.test.mjs` menguji bahwa isinya hanya f
 | Objek level | `Lever.js`, `Door.js`, `Crate.js`, `ImpactButton.js`, `BreakablePanel.js`, `Bumper.js`, `LaserGrid.js`, `Checkpoint.js`, `Goal.js`, `Collectible.js`, `Terminal.js` |
 | Level | `Level.js`, `TileTypes.js`, `registry.js`, `level_01.js`, `level_02.js`, `level_03.js` (dihasilkan generator) |
 | Scene | `MenuScene.js`, `LevelSelectScene.js`, `CreditsScene.js`, `PlayScene.js`, `PauseScene.js`, `GameOverScene.js` |
-| Data credits | `credits.js` (daftar nama, NIM, foto) |
+| Data credits | `credits.js` (daftar nama, NRP, foto) |
 | Progres | `SaveData.js` (localStorage), `LevelCatalog.js` (nama dan jumlah chip tiap level untuk menu) |
-| Tampilan dan suara | `Sprites.js`, `Particles.js`, `Hud.js`, `Audio.js` |
+| Tampilan | `Sprites.js`, `Particles.js`, `Hud.js` |
+| Suara | `Audio.js`, `Synth.js`, `MusicPlayer.js`, `AudioDirector.js`, `PlayerAudio.js`, `Footsteps.js`, `EntityAudio.js`; data: `audioConfig.js`, `audioDefs.js`, `musicDefs.js`, `audioEvents.js`, `audioEntities.js` |
 | Debug | `DebugOverlay.js` |
 
 ## 4. Alur Data
@@ -163,7 +166,7 @@ Orb menyala dan bisa mengalahkan musuh jika laju ≥ `attackSpeedThreshold`. Orb
 - Chip hanya disimpan saat level **selesai**, bukan saat dikumpulkan.
 - `CONFIG.menu.unlockAllLevels = true` membuka semua level di Level Select (saklar pengembangan; default `false`).
 - `MenuScene` dan `LevelSelectScene` digambar di canvas, tanpa DOM. Mouse: hover memilih, klik mengonfirmasi (hover hanya aktif setelah mouse bergerak). `LevelSelectScene` menggulir bila level lebih banyak dari `CONFIG.menu.visibleLevels`. Level terkunci menampilkan "LOCKED" dan umpan balik merah bila dipilih.
-- **Credits:** `CreditsScene` menampilkan kartu per orang (foto, nama, NIM) dari daftar `CREDITS` di `js/credits.js`. Jumlah orang tidak dibatasi: `CONFIG.credits.perPage` (3) orang per halaman, sisanya berpindah halaman dengan A/D atau panah, atau klik tombol `<` `>`. Foto dimuat lewat `Image` dari path relatif ke `index.html`, dipotong ke rasio 84:108 tanpa peregangan (`coverRect`); bila `photo` bernilai `null`, file hilang, atau belum selesai dimuat, ditampilkan siluet dengan inisial. Nama dan NIM yang panjang diperkecil otomatis (`fitFontSize`, 12→8 px). Esc, Enter, atau klik BACK kembali ke menu.
+- **Credits:** `CreditsScene` menampilkan kartu per orang (foto, nama, NRP) dari daftar `CREDITS` di `js/credits.js`. Jumlah orang tidak dibatasi: `CONFIG.credits.perPage` (3) orang per halaman, sisanya berpindah halaman dengan A/D atau panah, atau klik tombol `<` `>`. Foto dimuat lewat `Image` dari path relatif ke `index.html`, dipotong ke rasio 84:108 tanpa peregangan (`coverRect`); bila `photo` bernilai `null`, file hilang, atau belum selesai dimuat, ditampilkan siluet dengan inisial. Nama dan NRP yang panjang diperkecil otomatis (`fitFontSize`, 12→8 px). Esc, Enter, atau klik BACK kembali ke menu.
 - `LevelCatalog.js` mengimpor modul level hanya untuk membaca `meta.name` dan menghitung `Collectible`; kegagalan satu level tidak merusak menu.
 
 ### Panel tuning (F6)
@@ -212,9 +215,29 @@ Overlay DOM yang mengubah nilai `CONFIG` saat game berjalan.
 ### Aset prosedural
 
 - `Sprites.js`: `Sprites.get(name, frame)` mengembalikan canvas ter-cache atau `null` bila canvas tidak tersedia (mis. di Node). Semua sprite digambar dengan bentuk geometri dari palet `CONFIG.theme.warehouse`. Pemanggil selalu punya fallback gambar sederhana bila `null`.
-- `Audio.js`: Web Audio API, sintesis prosedural, dimulai setelah interaksi pertama. Berlangganan EventBus untuk memainkan efek. Tanpa musik.
+- Audio: lihat bagian "Sistem Suara" di bawah.
 - `Particles.js`: `emitBurst`, `emitTrail`, batas `CONFIG.particles.maxCount`.
 - `Hud.js`: mode, kombo, jumlah chip, dan teks terminal.
+
+### Sistem Suara
+
+Semua suara disintesis (Web Audio), tanpa file audio. Pemisahan tugas:
+
+| Modul | Tugas |
+|---|---|
+| `audioConfig.js` | Semua angka: channel mixer, jarak suara, rute musik, langkah kaki, cue pemain. Digabung ke `CONFIG.audio`. |
+| `audioDefs.js` | Resep SFX dan UI sebagai data (`SOUNDS`), beserta channel, cooldown, jitter, prioritas. |
+| `musicDefs.js` | Lagu sebagai data (`TRACKS`, `VOICES`, `DRUMS`, `SCALES`): pola per bar, progresi akor. |
+| `audioEvents.js` | Tabel event bus ke suara (`EVENT_SOUNDS`) dan ke musik (`MUSIC_EVENTS`). |
+| `audioEntities.js` | Tabel tipe entity ke cue suara (`ENTITY_CUES`): edge, state, pulse, travel, settle. |
+| `Synth.js` | Render satu voice (tone/noise) ke node. Tanpa state game. |
+| `Audio.js` | Mesin: graf `voice -> channel (music/sfx/ui/ambient) -> master`, volume, mute, cooldown, batas voice, suara posisional (gain + pan dari jarak ke `listener`). |
+| `MusicPlayer.js` | Scheduler musik (lookahead di jam audio), crossfade antar lagu, duck + lowpass. |
+| `AudioDirector.js` | Menghubungkan tabel `audioEvents.js` ke bus. Tidak punya logika suara sendiri. |
+| `PlayerAudio.js`, `Footsteps.js` | Suara dari state pemain: lompat, mendarat, langkah per permukaan, dash, slam, glide, bidik, kombo, perisai. |
+| `EntityAudio.js` | Mengamati entity level dan proyektil, lalu memainkan suara dari `ENTITY_CUES`. Kode entity tidak tahu soal audio. |
+
+Alur: scene memancarkan event (`ui:move`, `scene:changed`, `level:loaded`, ...), `AudioDirector` memetakannya, `Audio.play(nama, opsi)` memainkan. `Game.setScene` memancarkan `scene:changed` dengan `scene.sceneId`; `Game.frame` memanggil `audio.update()` untuk scheduler musik. Musik dipilih dari `sceneTracks` (menu, kredit, menang, kalah) atau `themeTracks` (dari `meta.theme` level, lewat `level:loaded`). Pause meredam musik (`duck`). Volume master (`-` `=`), mute (`M`), musik on/off (`N`) disimpan di localStorage; level tiap channel diubah lewat `Audio.setChannelVolume`.
 
 ## 7. Daftar Event EventBus
 
@@ -236,7 +259,13 @@ Overlay DOM yang mengubah nilai `CONFIG` saat game berjalan.
 | `enemy:hit` | `{ type, enemy, hp }` | `Brute` | `PlayEffects`, `Audio` |
 | `pad:bounced` | `{ id }` | `JumpPad` | `PlayEffects`, `Audio` |
 | `teleport:used` | `{ id, target }` | `Teleporter` | `PlayEffects`, `Audio` |
-| `crumble:started` / `crumble:fell` | `{ id }` / `{ id, at }` | `CrumblePlatform` | `Audio` / `PlayEffects` |
+| `crumble:started` / `crumble:fell` | `{ id }` / `{ id, at }` | `CrumblePlatform` | `Audio` / `PlayEffects`, `Audio` |
+| `bumper:bounced` | `{ id }` | `Bumper` | `Audio` |
+| `player:died:accepted` | `{ cause, respawnDelay }` | `PlayScene` | `PlayScene`, `Audio` |
+| `player:respawned` | `{}` | `PlayScene` | `Audio` |
+| `scene:changed` | `{ scene }` (`scene.sceneId`) | `Game.setScene` | `Audio` |
+| `level:loaded` | `{ index, theme }` | `PlayScene` | `Audio` |
+| `ui:move`, `ui:confirm`, `ui:back`, `ui:deny`, `ui:page`, `ui:pause`, `ui:resume`, `ui:warn`, `ui:reset`, `ui:start` | `{}` | scene menu (`cue()` di `ui.js`) | `Audio` |
 
 Nilai `cause` pada `player:died`: `enemy`, `projectile`, `hazard`, `fall`, `crush`.
 
@@ -310,7 +339,7 @@ Tidak sesuai atau belum ada dibanding `SPEC.md`:
 - `GameOverScene` hanya dipakai untuk `won: true` (layar "LEVEL COMPLETE" setelah level terakhir, lalu ke menu utama). Tidak ada jalur "GAME OVER" karena belum ada sistem nyawa.
 - `Crate` didorong per satu tile: Biped di tanah, menempel pada sisinya, tahan E + arah.
 - Menu belum punya opsi hapus save atau game baru saat sudah ada progres (gunakan Level Select untuk level 1), dan tidak ada pengaturan volume.
-- Isi `js/credits.js` dan foto di `assets/images/credits/` masih **placeholder** ("NAMA ANGGOTA 1/2", NIM 000...); harus diganti dengan data asli.
+- Isi `js/credits.js` dan foto di `assets/images/credits/` masih **placeholder** ("NAMA ANGGOTA 1/2", NRP 000...); harus diganti dengan data asli.
 - `level_02` belum diuji ulang end-to-end setelah perbaikan panel dan void; panelnya sebelumnya tidak mungkin pecah lewat gameplay.
 - Turret hanya membidik posisi pemain saat menembak (tanpa prediksi), sehingga pemain yang terus bergerak hampir selalu lolos; ancamannya nyata terutama bagi Orb yang diam.
 - `Level.validate` tidak memeriksa tipe entity atau `PlayerStart`; itu terjadi belakangan (bagian 8).

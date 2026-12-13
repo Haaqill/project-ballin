@@ -1,6 +1,7 @@
 // TLDR physics, biped, orb stay unfrozen for the F6 tuning panel.
 // read them at use time, never cache at module load
 import { VIEW_CONFIG } from "./settings.view.js";
+import { AUDIO_CONFIG } from "./audioConfig.js";
 
 
 export const CONFIG = Object.freeze({
@@ -25,8 +26,8 @@ export const CONFIG = Object.freeze({
     followSpeed: 5,
     lookAheadSpeed: 0.4,
     lookAheadMax: 32,
-    shakeDuration: 0.18,
-    shakeMagnitude: 3,
+    shakeDuration: 0.12,
+    shakeMagnitude: 1.5,
   }),
   demo: Object.freeze({
     boxWidth: 16,
@@ -109,7 +110,7 @@ export const CONFIG = Object.freeze({
     transformHorizontalSearch: 6,
     transformFeedbackTime: 0.35,
     comboGroundTime: 0.5,
-    hitStopDuration: 0.05,
+    hitStopDuration: 0.03,
   },
   debugWarp: Object.freeze({ lookAhead: 16 }),
   contact: Object.freeze({
@@ -242,19 +243,7 @@ export const CONFIG = Object.freeze({
     electricCycle: 1.2,
     electricOnTime: 0.8,
   }),
-  audio: Object.freeze({
-    enabled: true,
-    toneAttack: 0.008,
-    toneFloor: 0.001,
-    toneMinFreq: 20,
-    toneStopPad: 0.01,
-    toneDefaults: Object.freeze({ freq: 440, endFreq: null, duration: 0.1, type: "square", gain: 0.2, delay: 0 }),
-    noiseDefaults: Object.freeze({ duration: 0.12, gain: 0.18 }),
-    masterVolume: 0.35,
-    volumeStep: 0.1,
-    volumeKey: "unitb.volume.v1",
-    muted: false,
-  }),
+  audio: AUDIO_CONFIG,
   input: Object.freeze({
     keys: Object.freeze({
       left: ["KeyA", "ArrowLeft"],
@@ -269,6 +258,7 @@ export const CONFIG = Object.freeze({
       cancel: ["Escape"],
       pause: ["KeyP", "Escape"],
       mute: ["KeyM"],
+      musicToggle: ["KeyN"],
       volumeDown: ["Minus", "NumpadSubtract"],
       volumeUp: ["Equal", "NumpadAdd"],
       resetSave: ["Delete", "Backspace"],

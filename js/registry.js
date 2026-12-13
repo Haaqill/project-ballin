@@ -25,6 +25,7 @@ import { Teleporter } from "./Teleporter.js";
 import { Terrain } from "./Terrain.js";
 import { Jammer } from "./Jammer.js";
 import { ShieldPickup } from "./ShieldPickup.js";
+import { DarkZone, Lamp } from "./LightEntities.js";
 import { ModeZone } from "./ModeZone.js";
 import { HiddenBlock, PopSpike, Dropper, FakeFloor, FakeChip, FakeCheckpoint, FakeGoal, RunGoal, Chaser } from "./Trolls.js";
 import { FakeWall, Conveyor, BlinkBlock, Crystal, Lava } from "./CaveGimmicks.js";
@@ -55,6 +56,8 @@ export const ENTITY_REGISTRY = Object.freeze({
   Teleporter,
   Jammer,
   ModeZone,
+  DarkZone,
+  Lamp,
   ShieldPickup,
   FakeWall,
   Conveyor,

@@ -196,14 +196,20 @@
       "y": 176
     },
     {
+      "type": "Lamp",
+      "id": "lamp_19",
+      "x": 1888,
+      "y": 192
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_19",
+      "id": "checkpoint_20",
       "x": 1888,
       "y": 192
     },
     {
       "type": "CrumblePlatform",
-      "id": "crumbleplatform_20",
+      "id": "crumbleplatform_21",
       "x": 1904,
       "y": 192,
       "props": {
@@ -211,50 +217,72 @@
       }
     },
     {
+      "type": "Lamp",
+      "id": "lamp_22",
+      "x": 2160,
+      "y": 192
+    },
+    {
+      "type": "Lamp",
+      "id": "lamp_23",
+      "x": 2464,
+      "y": 288
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_21",
+      "id": "checkpoint_24",
       "x": 2464,
       "y": 288
     },
     {
       "type": "PopSpike",
-      "id": "popspike_22",
+      "id": "popspike_25",
       "x": 2720,
       "y": 240
     },
     {
+      "type": "DarkZone",
+      "id": "darkzone_26",
+      "x": 1872,
+      "y": 0,
+      "props": {
+        "widthTiles": 56,
+        "heightTiles": 24
+      }
+    },
+    {
       "type": "Collectible",
-      "id": "collectible_23",
+      "id": "collectible_27",
       "x": 2800,
       "y": 208
     },
     {
       "type": "Turret",
-      "id": "turret_24",
+      "id": "turret_28",
       "x": 3040,
       "y": 160
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_25",
+      "id": "checkpoint_29",
       "x": 3056,
       "y": 160
     },
     {
       "type": "Turret",
-      "id": "turret_26",
+      "id": "turret_30",
       "x": 3392,
       "y": 160
     },
     {
       "type": "ShieldPickup",
-      "id": "shieldpickup_27",
+      "id": "shieldpickup_31",
       "x": 3408,
       "y": 144
     },
     {
       "type": "CrumblePlatform",
-      "id": "crumbleplatform_28",
+      "id": "crumbleplatform_32",
       "x": 3424,
       "y": 160,
       "props": {
@@ -263,7 +291,7 @@
     },
     {
       "type": "SawBlade",
-      "id": "sawblade_29",
+      "id": "sawblade_33",
       "x": 3616,
       "y": 96,
       "props": {
@@ -273,19 +301,19 @@
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_30",
+      "id": "checkpoint_34",
       "x": 3696,
       "y": 160
     },
     {
       "type": "PopSpike",
-      "id": "popspike_31",
+      "id": "popspike_35",
       "x": 3824,
       "y": 160
     },
     {
       "type": "Goal",
-      "id": "goal_32",
+      "id": "goal_36",
       "x": 3952,
       "y": 160
     }

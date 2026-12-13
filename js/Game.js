@@ -11,6 +11,7 @@ export class Game {
     this.config = config;
 
     this.currentScene = null;
+    this.audio = null;
     this.running = false;
     this.accumulator = 0;
     this.lastTimestamp = 0;
@@ -22,6 +23,7 @@ export class Game {
       this.currentScene.exit();
     }
     this.currentScene = scene;
+    this.bus?.emit("scene:changed", { scene: scene.sceneId ?? null });
     if (scene.enter) {
       scene.enter();
     }
@@ -68,6 +70,7 @@ export class Game {
 
     const alpha = this.fixedStep > 0 ? this.accumulator / this.fixedStep : 1;
     this.camera.update(frameDelta, this.rng);
+    this.audio?.update();
     this.renderer.render(this.currentScene, this.camera, alpha);
     requestAnimationFrame((nextTimestamp) => this.frame(nextTimestamp));
   }

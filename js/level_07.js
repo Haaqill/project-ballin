@@ -232,14 +232,20 @@ export default {
       "y": 192
     },
     {
+      "type": "Lamp",
+      "id": "lamp_23",
+      "x": 2496,
+      "y": 192
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_23",
+      "id": "checkpoint_24",
       "x": 2496,
       "y": 192
     },
     {
       "type": "BreakablePanel",
-      "id": "breakablepanel_24",
+      "id": "breakablepanel_25",
       "x": 2592,
       "y": 192,
       "props": {
@@ -248,13 +254,19 @@ export default {
     },
     {
       "type": "Turret",
-      "id": "turret_25",
+      "id": "turret_26",
       "x": 2784,
       "y": 192
     },
     {
+      "type": "Lamp",
+      "id": "lamp_27",
+      "x": 2800,
+      "y": 192
+    },
+    {
       "type": "BlinkBlock",
-      "id": "blinkblock_26",
+      "id": "blinkblock_28",
       "x": 2848,
       "y": 192,
       "props": {
@@ -264,7 +276,7 @@ export default {
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_27",
+      "id": "blinkblock_29",
       "x": 2912,
       "y": 192,
       "props": {
@@ -274,7 +286,7 @@ export default {
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_28",
+      "id": "blinkblock_30",
       "x": 2976,
       "y": 192,
       "props": {
@@ -284,7 +296,7 @@ export default {
     },
     {
       "type": "SawBlade",
-      "id": "sawblade_29",
+      "id": "sawblade_31",
       "x": 3136,
       "y": 128,
       "props": {
@@ -293,14 +305,20 @@ export default {
       }
     },
     {
+      "type": "Lamp",
+      "id": "lamp_32",
+      "x": 3216,
+      "y": 192
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_30",
+      "id": "checkpoint_33",
       "x": 3216,
       "y": 192
     },
     {
       "type": "ModeZone",
-      "id": "modezone_31",
+      "id": "modezone_34",
       "x": 3232,
       "y": 16,
       "props": {
@@ -311,25 +329,35 @@ export default {
     },
     {
       "type": "Charger",
-      "id": "charger_32",
+      "id": "charger_35",
       "x": 3536,
       "y": 192
     },
     {
+      "type": "DarkZone",
+      "id": "darkzone_36",
+      "x": 2480,
+      "y": 0,
+      "props": {
+        "widthTiles": 66,
+        "heightTiles": 24
+      }
+    },
+    {
       "type": "Collectible",
-      "id": "collectible_33",
+      "id": "collectible_37",
       "x": 3568,
       "y": 160
     },
     {
       "type": "ShieldPickup",
-      "id": "shieldpickup_34",
+      "id": "shieldpickup_38",
       "x": 3552,
       "y": 176
     },
     {
       "type": "ModeZone",
-      "id": "modezone_35",
+      "id": "modezone_39",
       "x": 3568,
       "y": 16,
       "props": {
@@ -340,13 +368,13 @@ export default {
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_36",
+      "id": "checkpoint_40",
       "x": 3952,
       "y": 160
     },
     {
       "type": "WindZone",
-      "id": "windzone_37",
+      "id": "windzone_41",
       "x": 3968,
       "y": 96,
       "props": {
@@ -357,25 +385,25 @@ export default {
     },
     {
       "type": "Drone",
-      "id": "drone_38",
+      "id": "drone_42",
       "x": 4224,
       "y": 112
     },
     {
       "type": "JumpPad",
-      "id": "jumppad_39",
+      "id": "jumppad_43",
       "x": 4368,
       "y": 304
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_40",
+      "id": "checkpoint_44",
       "x": 4640,
       "y": 208
     },
     {
       "type": "BreakablePanel",
-      "id": "breakablepanel_41",
+      "id": "breakablepanel_45",
       "x": 4736,
       "y": 208,
       "props": {
@@ -384,19 +412,19 @@ export default {
     },
     {
       "type": "Drone",
-      "id": "drone_42",
+      "id": "drone_46",
       "x": 4896,
       "y": 160
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_43",
+      "id": "checkpoint_47",
       "x": 5200,
       "y": 208
     },
     {
       "type": "CrumblePlatform",
-      "id": "crumbleplatform_44",
+      "id": "crumbleplatform_48",
       "x": 5216,
       "y": 208,
       "props": {
@@ -405,13 +433,13 @@ export default {
     },
     {
       "type": "Turret",
-      "id": "turret_45",
+      "id": "turret_49",
       "x": 5456,
       "y": 208
     },
     {
       "type": "Goal",
-      "id": "goal_46",
+      "id": "goal_50",
       "x": 5536,
       "y": 208
     }

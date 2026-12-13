@@ -298,20 +298,32 @@
       }
     },
     {
+      "type": "Lamp",
+      "id": "lamp_30",
+      "x": 3424,
+      "y": 288
+    },
+    {
       "type": "ShieldPickup",
-      "id": "shieldpickup_30",
+      "id": "shieldpickup_31",
       "x": 3424,
       "y": 272
     },
     {
+      "type": "Lamp",
+      "id": "lamp_32",
+      "x": 3808,
+      "y": 288
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_31",
+      "id": "checkpoint_33",
       "x": 3808,
       "y": 288
     },
     {
       "type": "SawBlade",
-      "id": "sawblade_32",
+      "id": "sawblade_34",
       "x": 3872,
       "y": 224,
       "props": {
@@ -321,13 +333,19 @@
     },
     {
       "type": "Drone",
-      "id": "drone_33",
+      "id": "drone_35",
       "x": 4000,
       "y": 240
     },
     {
+      "type": "Lamp",
+      "id": "lamp_36",
+      "x": 4048,
+      "y": 288
+    },
+    {
       "type": "BlinkBlock",
-      "id": "blinkblock_34",
+      "id": "blinkblock_37",
       "x": 4096,
       "y": 288,
       "props": {
@@ -337,7 +355,7 @@
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_35",
+      "id": "blinkblock_38",
       "x": 4160,
       "y": 288,
       "props": {
@@ -347,7 +365,7 @@
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_36",
+      "id": "blinkblock_39",
       "x": 4224,
       "y": 288,
       "props": {
@@ -357,31 +375,41 @@
     },
     {
       "type": "Drone",
-      "id": "drone_37",
+      "id": "drone_40",
       "x": 4400,
       "y": 240
     },
     {
+      "type": "DarkZone",
+      "id": "darkzone_41",
+      "x": 3408,
+      "y": 0,
+      "props": {
+        "widthTiles": 64,
+        "heightTiles": 24
+      }
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_38",
+      "id": "checkpoint_42",
       "x": 4448,
       "y": 288
     },
     {
       "type": "PopSpike",
-      "id": "popspike_39",
+      "id": "popspike_43",
       "x": 4624,
       "y": 192
     },
     {
       "type": "Collectible",
-      "id": "collectible_40",
+      "id": "collectible_44",
       "x": 4704,
       "y": 160
     },
     {
       "type": "BreakablePanel",
-      "id": "breakablepanel_41",
+      "id": "breakablepanel_45",
       "x": 4784,
       "y": 192,
       "props": {
@@ -390,37 +418,37 @@
     },
     {
       "type": "Drone",
-      "id": "drone_42",
+      "id": "drone_46",
       "x": 4944,
       "y": 144
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_43",
+      "id": "checkpoint_47",
       "x": 4992,
       "y": 192
     },
     {
       "type": "PopSpike",
-      "id": "popspike_44",
+      "id": "popspike_48",
       "x": 5024,
       "y": 192
     },
     {
       "type": "Drone",
-      "id": "drone_45",
+      "id": "drone_49",
       "x": 5136,
       "y": 144
     },
     {
       "type": "ShieldPickup",
-      "id": "shieldpickup_46",
+      "id": "shieldpickup_50",
       "x": 5184,
       "y": 176
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_47",
+      "id": "blinkblock_51",
       "x": 5232,
       "y": 192,
       "props": {
@@ -430,7 +458,7 @@
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_48",
+      "id": "blinkblock_52",
       "x": 5296,
       "y": 192,
       "props": {
@@ -440,7 +468,7 @@
     },
     {
       "type": "BlinkBlock",
-      "id": "blinkblock_49",
+      "id": "blinkblock_53",
       "x": 5360,
       "y": 192,
       "props": {
@@ -450,13 +478,13 @@
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_50",
+      "id": "checkpoint_54",
       "x": 5584,
       "y": 192
     },
     {
       "type": "LaserGrid",
-      "id": "lasergrid_51",
+      "id": "lasergrid_55",
       "x": 5632,
       "y": 80,
       "props": {
@@ -467,7 +495,7 @@
     },
     {
       "type": "LaserGrid",
-      "id": "lasergrid_52",
+      "id": "lasergrid_56",
       "x": 5696,
       "y": 80,
       "props": {
@@ -478,13 +506,13 @@
     },
     {
       "type": "Charger",
-      "id": "charger_53",
+      "id": "charger_57",
       "x": 5840,
       "y": 192
     },
     {
       "type": "CrumblePlatform",
-      "id": "crumbleplatform_54",
+      "id": "crumbleplatform_58",
       "x": 5872,
       "y": 192,
       "props": {
@@ -493,43 +521,43 @@
     },
     {
       "type": "Drone",
-      "id": "drone_55",
+      "id": "drone_59",
       "x": 6080,
       "y": 144
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_56",
+      "id": "checkpoint_60",
       "x": 6128,
       "y": 192
     },
     {
       "type": "Dropper",
-      "id": "dropper_57",
+      "id": "dropper_61",
       "x": 6176,
       "y": 96
     },
     {
       "type": "Dropper",
-      "id": "dropper_58",
+      "id": "dropper_62",
       "x": 6240,
       "y": 96
     },
     {
       "type": "Charger",
-      "id": "charger_59",
+      "id": "charger_63",
       "x": 6384,
       "y": 192
     },
     {
       "type": "PopSpike",
-      "id": "popspike_60",
+      "id": "popspike_64",
       "x": 6432,
       "y": 192
     },
     {
       "type": "SawBlade",
-      "id": "sawblade_61",
+      "id": "sawblade_65",
       "x": 6528,
       "y": 128,
       "props": {
@@ -539,7 +567,7 @@
     },
     {
       "type": "Goal",
-      "id": "goal_62",
+      "id": "goal_66",
       "x": 6672,
       "y": 192
     }

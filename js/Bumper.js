@@ -14,7 +14,7 @@ export class Bumper extends Entity {
 
   // TLDR Reflect inbound orb velocity along the contact normal.
   // v -= bounce * dot(v,n) * n * strength
-  update(dt, player) {
+  update(dt, player, bus) {
     if (player.mode !== "orb") return;
     const c = orbCenter(player);
     const dx = c.x - (this.x + this.width / 2);
@@ -28,6 +28,7 @@ export class Bumper extends Entity {
       const k = CONFIG.objects.bumperBounce * dot * this.strength;
       player.vx -= k * nx;
       player.vy -= k * ny;
+      bus?.emit("bumper:bounced", { id: this.id });
     }
   }
 

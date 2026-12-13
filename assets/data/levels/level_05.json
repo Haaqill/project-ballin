@@ -191,8 +191,14 @@
       "y": 144
     },
     {
+      "type": "Lamp",
+      "id": "lamp_20",
+      "x": 2096,
+      "y": 192
+    },
+    {
       "type": "ModeZone",
-      "id": "modezone_20",
+      "id": "modezone_21",
       "x": 2112,
       "y": 16,
       "props": {
@@ -203,19 +209,25 @@
     },
     {
       "type": "PopSpike",
-      "id": "popspike_21",
+      "id": "popspike_22",
       "x": 2336,
       "y": 192
     },
     {
+      "type": "Lamp",
+      "id": "lamp_23",
+      "x": 2400,
+      "y": 192
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_22",
+      "id": "checkpoint_24",
       "x": 2400,
       "y": 192
     },
     {
       "type": "Conveyor",
-      "id": "conveyor_23",
+      "id": "conveyor_25",
       "x": 2416,
       "y": 192,
       "props": {
@@ -224,8 +236,14 @@
       }
     },
     {
+      "type": "Lamp",
+      "id": "lamp_26",
+      "x": 2720,
+      "y": 192
+    },
+    {
       "type": "SawBlade",
-      "id": "sawblade_24",
+      "id": "sawblade_27",
       "x": 2784,
       "y": 128,
       "props": {
@@ -234,14 +252,24 @@
       }
     },
     {
+      "type": "DarkZone",
+      "id": "darkzone_28",
+      "x": 2080,
+      "y": 0,
+      "props": {
+        "widthTiles": 54,
+        "heightTiles": 24
+      }
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_25",
+      "id": "checkpoint_29",
       "x": 2960,
       "y": 192
     },
     {
       "type": "Roller",
-      "id": "roller_26",
+      "id": "roller_30",
       "x": 3040,
       "y": 192,
       "props": {
@@ -250,25 +278,25 @@
     },
     {
       "type": "Turret",
-      "id": "turret_27",
+      "id": "turret_31",
       "x": 3200,
       "y": 192
     },
     {
       "type": "Collectible",
-      "id": "collectible_28",
+      "id": "collectible_32",
       "x": 3232,
       "y": 160
     },
     {
       "type": "ShieldPickup",
-      "id": "shieldpickup_29",
+      "id": "shieldpickup_33",
       "x": 3216,
       "y": 176
     },
     {
       "type": "SawBlade",
-      "id": "sawblade_30",
+      "id": "sawblade_34",
       "x": 3280,
       "y": 128,
       "props": {
@@ -278,19 +306,19 @@
     },
     {
       "type": "Drone",
-      "id": "drone_31",
+      "id": "drone_35",
       "x": 3408,
       "y": 144
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_32",
+      "id": "checkpoint_36",
       "x": 3456,
       "y": 192
     },
     {
       "type": "BreakablePanel",
-      "id": "breakablepanel_33",
+      "id": "breakablepanel_37",
       "x": 3552,
       "y": 192,
       "props": {
@@ -299,13 +327,13 @@
     },
     {
       "type": "Drone",
-      "id": "drone_34",
+      "id": "drone_38",
       "x": 3712,
       "y": 144
     },
     {
       "type": "WindZone",
-      "id": "windzone_35",
+      "id": "windzone_39",
       "x": 3776,
       "y": 128,
       "props": {
@@ -316,13 +344,13 @@
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_36",
+      "id": "checkpoint_40",
       "x": 4080,
       "y": 192
     },
     {
       "type": "ModeZone",
-      "id": "modezone_37",
+      "id": "modezone_41",
       "x": 4096,
       "y": 16,
       "props": {
@@ -333,7 +361,7 @@
     },
     {
       "type": "Goal",
-      "id": "goal_38",
+      "id": "goal_42",
       "x": 4512,
       "y": 192
     }

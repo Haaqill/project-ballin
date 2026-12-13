@@ -1,7 +1,8 @@
 import { CONFIG } from "./settings.js";
 import { PALETTE } from "./palette.js";
 import { TEXT } from "./strings.js";
-import { formatTime } from "./RunStats.js";
+import { HudHints } from "./HudHints.js";
+import { HudKit } from "./HudKit.js";
 
 export class Hud {
   constructor(bus = null) {
@@ -13,6 +14,8 @@ export class Hud {
     this.toasts = [];
     this.title = null;
     this.lastCombo = 0;
+    this.kit = new HudKit();
+    this.hints = new HudHints();
     if (this.bus) {
       this.unsubscribers.push(
         this.bus.on("collectible:collected", (payload) => {
@@ -38,8 +41,12 @@ export class Hud {
   }
 
   // TLDR Advance fade timers and spot combo growth for a toast.
-  update(dt, player) {
+  update(dt, player, stats, level) {
     this.age += dt;
+    if (player && stats) {
+      this.kit.update(dt, player, stats, this.collectedIds.size);
+      if (level) this.hints.update(dt, { player, level });
+    }
     if (this.title) {
       this.title.age += dt;
       if (this.title.age > CONFIG.hud.titleTime) this.title = null;
@@ -60,65 +67,30 @@ export class Hud {
     this.toasts = [];
     this.title = null;
     this.lastCombo = 0;
+    this.kit.reset();
   }
 
   // TLDR Draw top bar, transform warning and terminal text box.
-  render(ctx, { player, muted = false, terminalText = null, playerScreenBottom = 0, stats = null }) {
+  render(ctx, { player, terminalText = null, screen = { x: 0, top: 0, bottom: 0 }, stats = null, level = null }) {
     const cfg = CONFIG.hud;
-    const theme = CONFIG.theme.warehouse;
     const width = CONFIG.display.width;
     ctx.save();
     ctx.font = cfg.font;
 
-    ctx.fillStyle = PALETTE.hudStrip;
-    ctx.fillRect(0, 0, width, cfg.stripHeight);
-
-    // TLDR Controls hint fades out after a while; then timer and deaths take its place.
-    ctx.textAlign = "left";
-    const hintLeft = cfg.controlsShowTime - this.age;
-    const hintAlpha = stats ? Math.max(0, Math.min(1, hintLeft / cfg.controlsFadeTime)) : 1;
-    if (hintAlpha > 0) {
-      ctx.globalAlpha = hintAlpha;
-      ctx.fillStyle = theme.guide;
-      ctx.fillText(TEXT.hud.controls(muted), cfg.margin, cfg.lineY);
+    if (stats && player && level) {
+      this.kit.render(ctx, { player, stats, level, screen, chipsText: TEXT.hud.chips(this.collectedIds.size, this.totalCollectibles) });
+      this.hints.render(ctx, screen.x, screen.top);
     }
-    if (stats && hintAlpha < 1) {
-      ctx.globalAlpha = 1 - hintAlpha;
-      ctx.fillStyle = theme.guide;
-      ctx.fillText(TEXT.hud.time(formatTime(stats.time), stats.deaths), cfg.margin, cfg.lineY);
-    }
-    ctx.globalAlpha = 1;
-
-    const modeLabel = `${player?.mode === "orb" ? TEXT.hud.modeOrb : TEXT.hud.modeBiped} | SLING ${player?.charges ?? 0}`;
-    const comboText = player?.combo > 0 ? TEXT.hud.combo(player.combo) : "";
-    ctx.textAlign = "right";
-    ctx.fillStyle = player?.combo > 0 ? theme.playerAccent : theme.player;
-    ctx.fillText(TEXT.hud.status(modeLabel, comboText, TEXT.hud.chips(this.collectedIds.size, this.totalCollectibles)), width - cfg.margin, cfg.lineY);
-
     if (player?.transformFeedbackTimer > 0) {
       ctx.fillStyle = PALETTE.warn;
       ctx.textAlign = "center";
       ctx.fillText(TEXT.hud.transformBlocked, width / 2, cfg.feedbackY);
     }
 
-    if (stats && player) this.renderKit(ctx, player, stats);
     this.renderToasts(ctx);
     this.renderTitle(ctx);
-    if (terminalText) this.renderTerminalBox(ctx, terminalText, playerScreenBottom);
+    if (terminalText) this.renderTerminalBox(ctx, terminalText, screen.bottom);
     ctx.restore();
-  }
-
-  renderKit(ctx, player, stats) {
-    const cfg = CONFIG.hud;
-    const y = cfg.stripHeight + cfg.kit.gap;
-    ctx.fillStyle = PALETTE.hudBox;
-    ctx.fillRect(cfg.margin, y, cfg.kit.width, cfg.kit.height);
-    ctx.fillStyle = PALETTE.cyan;
-    ctx.fillRect(cfg.margin, y, cfg.kit.width * (player.energy / CONFIG.energy.max), cfg.kit.height);
-    ctx.textAlign = "left";
-    ctx.fillStyle = PALETTE.white;
-    const lives = Math.max(0, CONFIG.run.maxDeaths - stats.deaths);
-    ctx.fillText(TEXT.kit.status(lives, player.shield), cfg.margin, y + cfg.kit.textDrop);
   }
 
   renderToasts(ctx) {

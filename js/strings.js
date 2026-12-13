@@ -18,6 +18,11 @@ export const TEXT = Object.freeze({
     transformBlocked: "No standing room or moving too fast",
   }),
   kit: Object.freeze({
+    intro: (lives) => `${lives} LIVES. Lose them all and the level fails.`,
+    lastLife: "LAST LIFE!",
+    abilities: Object.freeze({
+      doublejump: "JUMPx2", glide: "GLIDE:hold", dash: "DASH:F", slam: "SLAM:S", focus: "SLOW:C", walljump: "WALL",
+    }),
     status: (lives, shield) => `LIVES ${lives}${shield ? "  SHIELD" : ""}`,
   }),
   zone: Object.freeze({ orb: "ORB ONLY", biped: "NO ORB" }),
@@ -68,7 +73,7 @@ export const TEXT = Object.freeze({
   }),
   credits: Object.freeze({
     title: "CREDITS",
-    nimLabel: "NIM",
+    idLabel: "NRP",
     back: "BACK",
     prev: "<",
     next: ">",
@@ -80,6 +85,7 @@ export const TEXT = Object.freeze({
     title: "PAUSED",
     hint: "P / ESC: Resume  |  R: Restart  |  BACKSPACE: Main Menu",
     volume: (percent) => `VOLUME ${percent}%   - / = to change`,
+    music: (muted) => `MUSIC ${muted ? "OFF" : "ON"}   N to toggle`,
   }),
   results: Object.freeze({
     title: "LEVEL COMPLETE",

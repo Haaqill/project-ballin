@@ -15,7 +15,8 @@ Semua file JavaScript diletakkan langsung di `js/` (tanpa subfolder). Saat menam
 | Tile baru | `js/TileTypes.js`, `js/Level.js`, `js/TileHazards.js` (jika hazard), `js/spriteDefs.js` (opsional) |
 | Level baru | `assets/data/levels/level_NN.json`, hasil generator, `js/settings.js`, `tests/phase6.test.mjs` |
 | Sprite baru | `js/spriteDefs.js` |
-| Suara baru | `js/audioDefs.js` |
+| Suara baru | `js/audioDefs.js` (resep), `js/audioEvents.js` atau `js/audioEntities.js` (pemicu) |
+| Lagu baru | `js/musicDefs.js` + rute di `js/audioConfig.js` |
 | Nilai tuning baru | `js/settings.js`, `js/TuningModel.js` |
 | Orang di Credits | `js/credits.js`, foto di `assets/images/credits/` |
 
@@ -303,11 +304,22 @@ Konvensi nama: `<objek>_<status>`, mis. `roller_active`, `roller_dead`, `lever_o
 
 ### Suara
 
-`Audio.js` mensintesis suara dengan Web Audio dan memetakan event ke nama suara:
+Semua suara adalah data; `Audio.js` tidak perlu diubah.
 
-1. Tambahkan `case "namaSuara":` di `play(name, ...)` dengan osilator, envelope, atau noise.
-2. Hubungkan ke event di `bindEvents()`: `this.bus.on("event:nama", () => this.play("namaSuara"))`.
+1. Tambahkan resep di `SOUNDS` (`audioDefs.js`): `sfx([tone(...), noise(...)], { channel, cooldown, jitter, priority, gain, range })`. Pakai `ui(...)` untuk suara menu, `ambient(...)` untuk dengung berulang.
+2. Pilih pemicu:
+   - Event bus: tambahkan entri di `EVENT_SOUNDS` (`audioEvents.js`). Kembalikan nama suara, atau `{ sound, options }` (`at: {x,y}` untuk suara posisional).
+   - Perubahan state entity tanpa event: tambahkan cue di `ENTITY_CUES` (`audioEntities.js`), tipe `edge`, `state`, `pulse`, `travel`, atau `settle`. Kode entity tidak disentuh.
+   - Suara menu: `cue(this.game, "nama")` dari `ui.js`, lalu daftarkan `nama` di `UI_CUES` (`audioEvents.js`).
 3. Suara baru butuh interaksi pengguna pertama sebelum terdengar (kebijakan autoplay); itu sudah ditangani oleh `unlock()`.
+
+Entity baru dengan suara = satu entri di `ENTITY_CUES`. Permukaan langkah kaki baru = satu resep `stepXxx`, satu entri `steps.sounds`, dan pemetaan di `steps.themeSurface` atau `steps.entitySurface` (`audioConfig.js`).
+
+### Musik
+
+1. Tambahkan lagu di `TRACKS` (`musicDefs.js`): `bpm`, `root` (nada MIDI), `scale`, `progression` (derajat akor per bar), dan `layers`. Pola 16 langkah per bar: drum `x` `X` `g` `.`, nada berupa derajat tangga nada dipisah spasi dengan `.` untuk jeda.
+2. Rute lagu di `audioConfig.js`: `music.themeTracks` (dari `meta.theme` level) atau `music.sceneTracks` (id scene). Lagu dengan `loop: false` berhenti di akhir.
+3. Voice atau drum baru ditambahkan di `VOICES` atau `DRUMS`.
 
 ### Nilai tuning baru
 
@@ -333,11 +345,11 @@ Layar Credits (tombol CREDITS di menu utama) membaca satu daftar: `js/credits.js
    ```
 
    - `name`: nama yang ditampilkan. Nama panjang diperkecil otomatis (sampai 8 px), tetapi nama yang sangat panjang tetap bisa terpotong; singkat bila perlu.
-   - `id`: nomor induk (NIM) **sebagai string**, supaya angka nol di depan tidak hilang.
+   - `id`: nomor induk (NRP) **sebagai string**, supaya angka nol di depan tidak hilang.
    - `photo`: path relatif terhadap `index.html`, atau `null` untuk siluet berinisial.
 2. Taruh fotonya di `assets/images/credits/`. Gunakan foto potret (rasio sekitar 3:4, mis. 300×400 px). Foto dipotong dari tengah agar pas, tidak diregangkan, jadi wajah sebaiknya di tengah bingkai. Format PNG/JPG/WebP. Ukuran file kecil (di bawah ±200 KB) lebih baik.
 3. Bila ada lebih dari `CONFIG.credits.perPage` (3) orang, layar otomatis berhalaman; pemain berpindah dengan A/D, panah, atau tombol `<` `>`.
-4. Jalankan `node --test`: tes `credits.test.mjs` memastikan setiap entri punya nama dan NIM berupa string, dan file foto yang disebut benar-benar ada.
+4. Jalankan `node --test`: tes `credits.test.mjs` memastikan setiap entri punya nama dan NRP berupa string, dan file foto yang disebut benar-benar ada.
 
 Dua entri bawaan adalah **placeholder**. Ganti `name` dan `id`, lalu timpa `anggota_1.png` dan `anggota_2.png` dengan foto asli (atau ubah `photo` agar menunjuk file lain). Bila foto gagal dimuat (path salah), layar tetap jalan dan menampilkan siluet.
 

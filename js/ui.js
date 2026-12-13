@@ -4,6 +4,9 @@ import { PALETTE } from "./palette.js";
 
 const { width: W, height: H } = CONFIG.display;
 
+// TLDR Announce a UI sound by name on the bus ("move", "confirm", ...). Audio maps it; scenes know no sounds.
+export const cue = (game, name) => game.bus?.emit(`ui:${name}`);
+
 export const hit = (rect, x, y) => x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
 
 // TLDR Reports true only when the mouse actually moved since last poll.

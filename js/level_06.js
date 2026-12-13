@@ -198,14 +198,20 @@ export default {
       "y": 112
     },
     {
+      "type": "Lamp",
+      "id": "lamp_22",
+      "x": 2432,
+      "y": 208
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_22",
+      "id": "checkpoint_23",
       "x": 2432,
       "y": 208
     },
     {
       "type": "SawBlade",
-      "id": "sawblade_23",
+      "id": "sawblade_24",
       "x": 2496,
       "y": 144,
       "props": {
@@ -215,13 +221,19 @@ export default {
     },
     {
       "type": "Turret",
-      "id": "turret_24",
+      "id": "turret_25",
       "x": 2656,
       "y": 208
     },
     {
+      "type": "Lamp",
+      "id": "lamp_26",
+      "x": 2672,
+      "y": 208
+    },
+    {
       "type": "WindZone",
-      "id": "windzone_25",
+      "id": "windzone_27",
       "x": 2688,
       "y": 144,
       "props": {
@@ -231,32 +243,48 @@ export default {
       }
     },
     {
+      "type": "Lamp",
+      "id": "lamp_28",
+      "x": 3024,
+      "y": 208
+    },
+    {
       "type": "Checkpoint",
-      "id": "checkpoint_26",
+      "id": "checkpoint_29",
       "x": 3024,
       "y": 208
     },
     {
       "type": "Turret",
-      "id": "turret_27",
+      "id": "turret_30",
       "x": 3248,
       "y": 208
     },
     {
+      "type": "DarkZone",
+      "id": "darkzone_31",
+      "x": 2416,
+      "y": 0,
+      "props": {
+        "widthTiles": 52,
+        "heightTiles": 24
+      }
+    },
+    {
       "type": "Collectible",
-      "id": "collectible_28",
+      "id": "collectible_32",
       "x": 3280,
       "y": 176
     },
     {
       "type": "ShieldPickup",
-      "id": "shieldpickup_29",
+      "id": "shieldpickup_33",
       "x": 3264,
       "y": 192
     },
     {
       "type": "ModeZone",
-      "id": "modezone_30",
+      "id": "modezone_34",
       "x": 3280,
       "y": 16,
       "props": {
@@ -267,19 +295,19 @@ export default {
     },
     {
       "type": "Drone",
-      "id": "drone_31",
+      "id": "drone_35",
       "x": 3552,
       "y": 160
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_32",
+      "id": "checkpoint_36",
       "x": 3600,
       "y": 208
     },
     {
       "type": "Roller",
-      "id": "roller_33",
+      "id": "roller_37",
       "x": 3680,
       "y": 208,
       "props": {
@@ -288,31 +316,31 @@ export default {
     },
     {
       "type": "Drone",
-      "id": "drone_34",
+      "id": "drone_38",
       "x": 3808,
       "y": 160
     },
     {
       "type": "Dropper",
-      "id": "dropper_35",
+      "id": "dropper_39",
       "x": 3904,
       "y": 112
     },
     {
       "type": "Dropper",
-      "id": "dropper_36",
+      "id": "dropper_40",
       "x": 3968,
       "y": 112
     },
     {
       "type": "Checkpoint",
-      "id": "checkpoint_37",
+      "id": "checkpoint_41",
       "x": 4128,
       "y": 208
     },
     {
       "type": "ModeZone",
-      "id": "modezone_38",
+      "id": "modezone_42",
       "x": 4144,
       "y": 16,
       "props": {
@@ -323,7 +351,7 @@ export default {
     },
     {
       "type": "Conveyor",
-      "id": "conveyor_39",
+      "id": "conveyor_43",
       "x": 4480,
       "y": 208,
       "props": {
@@ -333,7 +361,7 @@ export default {
     },
     {
       "type": "Goal",
-      "id": "goal_40",
+      "id": "goal_44",
       "x": 4816,
       "y": 208
     }

@@ -1,7 +1,7 @@
 // TLDR Presentation config (UI layout, fonts, effects, HUD, theme); merged into CONFIG by settings.js.
 import { PALETTE } from "./palette.js";
 
-const PARTICLE_COUNTS = Object.freeze({ impact: 10, death: 18, transform: 12, dust: 5, pickup: 8 });
+const PARTICLE_COUNTS = Object.freeze({ impact: 6, death: 10, transform: 6, dust: 3, pickup: 4 });
 const WAREHOUSE_THEME = Object.freeze({
   backgroundTop: PALETTE.bgTop,
   backgroundBottom: PALETTE.bgBottom,
@@ -78,19 +78,28 @@ export const VIEW_CONFIG = Object.freeze({
       itemGap: 6,
       firstItemY: 138,
       itemTextY: 15,
+      // TLDR Item focus animation: ease speed, extra half-width when focused.
+      ease: 14,
+      slide: 10,
       titleY: 70,
       titleRuleY: 78,
       titleRuleHalfW: 62,
       subtitleY: 96,
       floorHeight: 32,
       floorRuleHeight: 2,
-      // TLDR Background machines.
-      // [x, width, height]
-      machines: Object.freeze([[20, 46, 60], [96, 30, 36], [350, 54, 72], [424, 28, 44]].map((m) => Object.freeze(m))),
-      bipedX: 96,
-      orbRightInset: 110,
-      bobSpeed: 3,
-      bobAmplitude: 2,
+      // TLDR Menu stage: a raised block that carries the enemy and the hazard.
+      // x = left edge, in px
+      stage: Object.freeze({ x: 372, width: 102, height: 24 }),
+      spriteScale: 3,
+      // TLDR Cast drawn on the floor line, in order.
+      // sprite = Sprites name, x = centre in px, on = "floor" | "stage",
+      // bob = { amplitude px, speed rad/s } lifts the sprite, spin = rad/s
+      cast: Object.freeze([
+        { sprite: "biped_idle", x: 56, on: "floor" },
+        { sprite: "orb_normal", x: 108, on: "floor", bob: { amplitude: 4, speed: 3 } },
+        { sprite: "roller_active", x: 398, on: "stage" },
+        { sprite: "saw", x: 446, on: "stage", spin: 4 },
+      ].map((actor) => Object.freeze({ ...actor, bob: actor.bob && Object.freeze(actor.bob) }))),
       continueLabelLift: 4,
       hintBottom: 10,
     }),
@@ -121,13 +130,13 @@ export const VIEW_CONFIG = Object.freeze({
       photoHeight: 108,
       photoTop: 10,
       nameY: 136,
-      nimLabelY: 150,
-      nimY: 162,
+      idLabelY: 150,
+      idY: 162,
       textPad: 12,
       nameFontStart: 12,
       nameFontMin: 8,
-      nimFontStart: 11,
-      nimFontMin: 8,
+      idFontStart: 11,
+      idFontMin: 8,
       silhouetteHeadY: 40,
       silhouetteHeadR: 16,
       silhouetteBodyDrop: 6,
@@ -147,7 +156,7 @@ export const VIEW_CONFIG = Object.freeze({
       pageLabelY: 30,
       hintBottom: 6,
     }),
-    pause: Object.freeze({ titleLift: 14, hintDrop: 12, volumeDrop: 28 }),
+    pause: Object.freeze({ titleLift: 14, hintDrop: 12, volumeDrop: 28, musicDrop: 40 }),
     gameOver: Object.freeze({ titleLift: 20, chipsDrop: 4, hintDrop: 26 }),
     results: Object.freeze({
       lockTime: 0.7,
@@ -183,8 +192,8 @@ export const VIEW_CONFIG = Object.freeze({
   playerView: Object.freeze({
     animFps: 10,
     runFrames: 4,
-    orbGlowBlur: 10,
-    fallbackGlowBlur: 12,
+    orbGlowBlur: 4,
+    fallbackGlowBlur: 5,
     feedbackBoxHalf: 10,
     fallbackAccentHeight: 3,
   }),

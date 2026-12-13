@@ -4,6 +4,7 @@ import { getTileType, TILE_TYPES } from "./TileTypes.js";
 import { tileOverlapsBox } from "./geometry.js";
 import { createEntity, ENTITY_REGISTRY } from "./registry.js";
 import { Sprites } from "./Sprites.js";
+import { renderTileEdges } from "./Readability.js";
 
 const FALLBACK_TILE_COLOR = Object.freeze({
   solid: PALETTE.steelTile,
@@ -145,6 +146,7 @@ export class Level {
           ctx.fillStyle = FALLBACK_TILE_COLOR[typeName] ?? PALETTE.steelTile;
           ctx.fillRect(px, py, this.tileSize, this.tileSize);
         }
+        if (typeName === "solid") renderTileEdges(ctx, this, x, y);
       }
     }
     for (const entity of this.dynamicEntities) {
