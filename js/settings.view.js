@@ -173,8 +173,9 @@ export const VIEW_CONFIG = Object.freeze({
   }),
   // TLDR Rank, par times and result thresholds (read by RunStats).
   run: Object.freeze({
-    parTimes: Object.freeze([150, 100, 130, 140, 150, 160, 220]),
+    parTimes: Object.freeze([40, 50, 60, 75, 85, 95, 110, 125, 140, 170]),
     defaultPar: 120,
+    maxDeaths: 7,
     rankAMaxDeaths: 3,
     rankATimeFactor: 1.6,
     rankBMaxDeaths: 6,
@@ -225,6 +226,7 @@ export const VIEW_CONFIG = Object.freeze({
     gravityFactor: 0.35,
   }),
   hud: Object.freeze({
+    kit: Object.freeze({ width: 60, height: 4, gap: 2, textDrop: 14 }),
     totalCollectibles: 3,
     terminalPromptDistance: 36,
     font: "9px monospace",

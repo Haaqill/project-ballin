@@ -11,12 +11,19 @@ export const TEXT = Object.freeze({
     levelTitle: (n, name) => `LEVEL ${n}`,
     levelName: (name) => name,
     toastChip: (got, total) => `CHIP ${got}/${total}`,
+    toastSling: (s) => `SLING +${s}s`,
+    taunts: ["LOL", "Too easy?", "You trusted that?", "Again!", "Nice try", "The floor lied", "Skill issue", "So close..."],
     toastCheckpoint: "CHECKPOINT",
     toastCombo: (n) => `COMBO x${n}!`,
     transformBlocked: "No standing room or moving too fast",
   }),
+  kit: Object.freeze({
+    status: (lives, shield) => `LIVES ${lives}${shield ? "  SHIELD" : ""}`,
+  }),
+  zone: Object.freeze({ orb: "ORB ONLY", biped: "NO ORB" }),
   play: Object.freeze({
     loading: "Loading level...",
+    exitLock: (got, total) => `LOCK ${got}/${total}`,
     noPlayerStart: "Level validation failed: no PlayerStart entity was found",
     emergency: (x, y) => `Emergency collision correction at (${x}, ${y})`,
     invariant: (x, y, vx, vy, tx, ty, pen) =>
@@ -92,6 +99,7 @@ export const TEXT = Object.freeze({
     copyFailed: "Copy not available",
   }),
   gameOver: Object.freeze({
+    failHint: "Space: retry level   Esc: menu",
     won: "LEVEL COMPLETE",
     lost: "GAME OVER",
     chips: (got, total) => `Data Chips: ${got} / ${total}`,

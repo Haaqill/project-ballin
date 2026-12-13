@@ -29,10 +29,14 @@ export class LaserGrid extends Entity {
     }
   }
 
+  // TLDR Beam follows the long side; a faint line shows where it will fire.
   render(ctx) {
-    if (!this.active) return;
     const t = CONFIG.objects.laserBeamThickness;
+    ctx.save();
+    ctx.globalAlpha = this.active ? 1 : 0.2;
     ctx.fillStyle = PALETTE.laser;
-    ctx.fillRect(this.x, this.y + this.height / 2 - t / 2, this.width, t);
+    if (this.height > this.width) ctx.fillRect(this.x + this.width / 2 - t / 2, this.y, t, this.height);
+    else ctx.fillRect(this.x, this.y + this.height / 2 - t / 2, this.width, t);
+    ctx.restore();
   }
 }

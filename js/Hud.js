@@ -89,7 +89,7 @@ export class Hud {
     }
     ctx.globalAlpha = 1;
 
-    const modeLabel = player?.mode === "orb" ? TEXT.hud.modeOrb : TEXT.hud.modeBiped;
+    const modeLabel = `${player?.mode === "orb" ? TEXT.hud.modeOrb : TEXT.hud.modeBiped} | SLING ${player?.charges ?? 0}`;
     const comboText = player?.combo > 0 ? TEXT.hud.combo(player.combo) : "";
     ctx.textAlign = "right";
     ctx.fillStyle = player?.combo > 0 ? theme.playerAccent : theme.player;
@@ -101,10 +101,24 @@ export class Hud {
       ctx.fillText(TEXT.hud.transformBlocked, width / 2, cfg.feedbackY);
     }
 
+    if (stats && player) this.renderKit(ctx, player, stats);
     this.renderToasts(ctx);
     this.renderTitle(ctx);
     if (terminalText) this.renderTerminalBox(ctx, terminalText, playerScreenBottom);
     ctx.restore();
+  }
+
+  renderKit(ctx, player, stats) {
+    const cfg = CONFIG.hud;
+    const y = cfg.stripHeight + cfg.kit.gap;
+    ctx.fillStyle = PALETTE.hudBox;
+    ctx.fillRect(cfg.margin, y, cfg.kit.width, cfg.kit.height);
+    ctx.fillStyle = PALETTE.cyan;
+    ctx.fillRect(cfg.margin, y, cfg.kit.width * (player.energy / CONFIG.energy.max), cfg.kit.height);
+    ctx.textAlign = "left";
+    ctx.fillStyle = PALETTE.white;
+    const lives = Math.max(0, CONFIG.run.maxDeaths - stats.deaths);
+    ctx.fillText(TEXT.kit.status(lives, player.shield), cfg.margin, y + cfg.kit.textDrop);
   }
 
   renderToasts(ctx) {

@@ -1,7 +1,9 @@
 import { CONFIG } from "./settings.js";
 import { Entity } from "./Entity.js";
 import { stepBiped, stepOrb, computeLaunchVelocity } from "./step.js";
+import { moveAabb } from "./collision.js";
 import { tryTransform, hasStandingRoom } from "./PlayerTransform.js";
+import { applyAirAbilities, updateKit, resetKit, spendEnergy } from "./abilities.js";
 import { renderPlayer } from "./PlayerView.js";
 
 export class Player extends Entity {
@@ -30,6 +32,8 @@ export class Player extends Entity {
     this.combo = 0;
     this.comboResetTimer = 0;
     this.radius = CONFIG.orb.radius;
+    this.charges = CONFIG.orb.maxCharges;
+    this.refillTimer = 0;
     this.resting = false;
     this.restCounter = 0;
     this.lastNormal = null;
@@ -40,6 +44,8 @@ export class Player extends Entity {
     this.animTimer = 0;
     this.justJumped = false;
     this.justLanded = false;
+    this.shield = false;
+    resetKit(this);
   }
 
   update(dt, input, level) {
@@ -54,10 +60,22 @@ export class Player extends Entity {
     if (input.wasPressed("transform")) {
       this.tryTransform(level);
     }
+    this.zoneMode = null; // zones re-apply it after this step
+
+    this.updateRefill(dt);
+    updateKit(this, input, dt);
 
     if (this.mode === "orb") {
       this.updateOrb(dt, input, level);
       return;
+    }
+
+    if (this.updateDash(dt, input, level)) return;
+    const wallSide = this.wallLeft ? 1 : this.wallRight ? -1 : 0;
+    if (this.abilities.includes("walljump") && !this.ground && wallSide && input.wasPressed("jump")) {
+      this.vy = CONFIG.biped.jumpSpeed;
+      this.vx = wallSide * CONFIG.biped.runSpeed * 1.4;
+      this.justJumped = true;
     }
 
     const wasGround = this.ground;
@@ -83,7 +101,41 @@ export class Player extends Entity {
     this.jumpBuffer = next.jumpBuffer;
     this.wallLeft = next.wallLeft;
     this.wallRight = next.wallRight;
+    applyAirAbilities(this, input, dt);
     this.state = this.ground ? (Math.abs(this.vx) > 0 ? "run" : "idle") : (this.vy < 0 ? "jump" : "fall");
+  }
+
+  // TLDR Sling charges come back only after settling: quick as Biped, slow as resting Orb.
+  updateRefill(dt) {
+    const { maxCharges, groundRefillDelay, orbRestRefillDelay } = CONFIG.orb;
+    const settled = this.mode === "orb" ? this.resting : this.ground;
+    this.refillTimer = settled && !this.isAiming ? this.refillTimer + dt : 0;
+    const delay = this.mode === "orb" ? orbRestRefillDelay : groundRefillDelay;
+    if (this.refillTimer >= delay) this.charges = maxCharges;
+  }
+
+  refillNow() {
+    this.charges = CONFIG.orb.maxCharges;
+    this.refillTimer = 0;
+  }
+
+  // TLDR Short flat burst, once per airtime.
+  updateDash(dt, input, level) {
+    if (input.isHeld("right")) this.facing = 1;
+    if (input.isHeld("left")) this.facing = -1;
+    if (this.ground) this.dashReady = true;
+    if (this.abilities.includes("dash") && this.dashReady && input.wasPressed("dash") && spendEnergy(this, CONFIG.energy.dashCost)) {
+      this.dashTimer = CONFIG.movement.dashTime;
+      this.dashReady = false;
+    }
+    if (!(this.dashTimer > 0)) return false;
+    this.dashTimer -= dt;
+    const next = moveAabb(this, (this.facing ?? 1) * CONFIG.movement.dashSpeed * dt, 0, level);
+    this.x = next.x;
+    this.vx = (this.facing ?? 1) * CONFIG.biped.runSpeed;
+    this.vy = 0;
+    this.ground = false;
+    return true;
   }
 
   tryTransform(level) {
@@ -142,7 +194,7 @@ export class Player extends Entity {
   }
 
   beginAim(screenMouse) {
-    if (this.mode !== "orb") return;
+    if (this.mode !== "orb" || this.charges <= 0) return;
     this.isAiming = true;
     this.aimAnchor = { x: screenMouse.x, y: screenMouse.y };
     this.aimMouse = { x: screenMouse.x, y: screenMouse.y };
@@ -179,6 +231,8 @@ export class Player extends Entity {
     if (launch.cancelled) {
       return false;
     }
+    this.charges -= 1;
+    this.refillTimer = 0;
     this.vx = launch.vx;
     this.vy = launch.vy;
     this.resting = false;
@@ -187,6 +241,7 @@ export class Player extends Entity {
   }
 
   respawn(level, bus) {
+    this.refillNow();
     const start = level.entities.find((entity) => entity.type === "PlayerStart");
     if (!start) return;
     this.x = start.x;
@@ -206,6 +261,7 @@ export class Player extends Entity {
 
   // TLDR Reset to biped standing at a PlayerStart entity.
   resetToStart(start) {
+    this.refillNow();
     this.mode = "biped";
     this.state = "idle";
     this.width = CONFIG.biped.width;
@@ -223,6 +279,7 @@ export class Player extends Entity {
   }
 
   applyCheckpoint(checkpoint) {
+    this.refillNow();
     if (!checkpoint) return;
     if (checkpoint.mode === "orb") {
       this.mode = "orb";

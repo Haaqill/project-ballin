@@ -27,7 +27,9 @@ export class Enemy extends Entity {
   // TLDR Fast orb defeats enemy; touching as biped kills the player.
   resolvePlayerContact(player, bus) {
     if (!this.overlapsPlayer(player)) return;
-    if (player.mode === "orb" && Math.hypot(player.vx, player.vy) >= CONFIG.orb.attackSpeedThreshold) {
+    if (player.slamming) {
+      this.defeat(bus, player);
+    } else if (player.mode === "orb" && Math.hypot(player.vx, player.vy) >= CONFIG.orb.attackSpeedThreshold) {
       this.defeat(bus, player);
     } else if (player.mode === "biped") {
       bus.emit("player:died", { cause: "enemy", respawned: false, enemy: this });

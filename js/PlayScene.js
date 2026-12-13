@@ -9,6 +9,8 @@ import { RunStats, computeRank, parTimeFor } from "./RunStats.js";
 import { PlayEffects } from "./PlayEffects.js";
 import { updateEntities } from "./EntityUpdater.js";
 import { findTileDeath, penetrationInto } from "./TileHazards.js";
+import { absorbHit, resetKit } from "./abilities.js";
+import { renderScenery } from "./Scenery.js";
 import { updateOrbAim } from "./OrbAim.js";
 import {
   renderLoading,
@@ -42,8 +44,17 @@ export class PlayScene {
     this.stats = new RunStats();
     this.unsubscribers = [
       ...this.effects.bind(game.bus),
+      game.bus.on("orb:launched", () => {
+        this.stats.time += CONFIG.orb.launchTimePenalty;
+        this.hud.pushToast(TEXT.hud.toastSling(CONFIG.orb.launchTimePenalty), CONFIG.theme.warehouse.playerAccent);
+      }),
       game.bus.on("enemy:defeated", () => this.stats.addKill()),
       game.bus.on("player:died", (payload) => this.handleDeath(payload.cause ?? "unknown")),
+      game.bus.on("player:died:accepted", () => {
+        this.marks.push([this.player.x, this.player.y]);
+        const { taunts } = TEXT.hud;
+        this.hud.pushToast(taunts[this.stats.deaths % taunts.length], "#ffffff");
+      }),
       game.bus.on("goal:reached", () => this.onGoalReached()),
     ];
     game.save?.enterLevel(levelIndex);
@@ -79,6 +90,16 @@ export class PlayScene {
     });
   }
 
+  failLevel() {
+    const chips = this.hud.collectedIds.size;
+    const totalChips = this.hud.totalCollectibles;
+    this.cleanup();
+    this.level = null;
+    import("./GameOverScene.js").then(({ GameOverScene }) => {
+      this.game.setScene(new GameOverScene(this.game, { won: false, chips, totalChips, levelIndex: this.levelIndex }));
+    });
+  }
+
   async reloadLevel() {
     this.loadingError = null;
     const levelFile = CONFIG.levels[this.levelIndex] ?? CONFIG.levels[0];
@@ -88,6 +109,7 @@ export class PlayScene {
       const start = findStart(this.level);
       if (!start) throw new Error(TEXT.play.noPlayerStart);
       this.player = new Player({ x: start.x, y: start.y, bus: this.game.bus });
+      this.player.abilities = data.meta.abilities ?? [];
       this.projectiles.length = 0;
       this.deathTimer = 0;
       this.deathCause = null;
@@ -96,6 +118,8 @@ export class PlayScene {
       const totalChips = this.level.dynamicEntities.filter((e) => e.type === "Collectible").length;
       this.hud.reset(totalChips || CONFIG.hud.totalCollectibles);
       this.stats.reset();
+      this.intro = 0;
+      this.marks = [];
       this.hud.showTitle(this.levelIndex + 1, this.level.meta?.name ?? "");
     } catch (error) {
       this.loadingError = error instanceof Error ? error.message : String(error);
@@ -138,6 +162,18 @@ export class PlayScene {
     if (this.deathTimer > 0) {
       this.deathTimer -= dt;
       if (this.deathTimer <= 0) this.respawn();
+      return;
+    }
+    // TLDR Fly-over from exit to start so the player can study the level. Jump skips.
+    if (this.intro < 4) {
+      this.intro = input.wasPressed("jump") ? 4 : this.intro + dt;
+      const cam = this.game.camera;
+      const t = Math.max(0, Math.min(1, (this.intro - 0.5) / 3));
+      const exit = this.level.dynamicEntities.find((e) => e.type === "Goal" || e.type === "RunGoal");
+      const clamp = (v, max) => Math.max(0, Math.min(max, v));
+      const lerp = (a, b) => a + (b - a) * t;
+      cam.x = clamp(lerp(exit.x, this.player.x) - cam.width / 2, this.level.pixelWidth - cam.width);
+      cam.y = clamp(lerp(exit.y, this.player.y) - cam.height / 2, this.level.pixelHeight - cam.height);
       return;
     }
     this.stats.tick(dt);
@@ -207,7 +243,7 @@ export class PlayScene {
   updateOrbMode() {
     const p = this.player;
     if (p.mode === "orb") updateOrbAim(this.game, p);
-    else this.game.time?.setTimeScale(CONFIG.time.defaultTimeScale);
+    else this.game.time?.setTimeScale(p.focusing ? CONFIG.energy.focusScale : CONFIG.time.defaultTimeScale);
     if (!p.lastImpact) return;
     p.lastImpact = false;
     p.lastImpactSpeed = 0;
@@ -226,6 +262,7 @@ export class PlayScene {
   handleDeath(cause) {
     if (this.debugOverlay.godMode && cause !== "fall") return;
     if (this.deathTimer > 0 || !this.player) return;
+    if (absorbHit(this.player, cause)) return;
     this.deathCause = cause;
     this.stats.addDeath();
     this.deathTimer = CONFIG.death.respawnDelay;
@@ -235,6 +272,11 @@ export class PlayScene {
   }
 
   respawn() {
+    if (this.stats.deaths >= CONFIG.run.maxDeaths) {
+      this.failLevel();
+      return;
+    }
+    resetKit(this.player);
     if (this.player.checkpoint) {
       this.player.applyCheckpoint(this.player.checkpoint);
     } else {
@@ -251,6 +293,8 @@ export class PlayScene {
     }
     this.projectiles.length = 0;
     this.deathCause = null;
+    this.player.dashTimer = 0;
+    for (const entity of this.level.dynamicEntities) entity.reset?.(this.player.checkpoint);
   }
 
   render(ctx, camera, alpha = 1) {
@@ -260,6 +304,7 @@ export class PlayScene {
     }
     const cam = this.game.camera;
     renderBackground(ctx, cam.x, this.level.meta?.theme);
+    renderScenery(ctx, cam.x);
     const shake = cam.getOffset(this.game.rng);
     const aiming = this.player?.mode === "orb" && this.player.isAiming && this.player.aimAnchor;
     ctx.save();
@@ -267,6 +312,8 @@ export class PlayScene {
     this.level.render(ctx);
     renderLeverPrompts(ctx, this.player, this.level);
     for (const projectile of this.projectiles) projectile.render(ctx);
+    ctx.fillStyle = "#ff4060";
+    for (const [mx, my] of this.marks ?? []) ctx.fillText("x", mx, my + 14);
     this.particles.render(ctx);
     this.player?.render(ctx, alpha);
     if (aiming) renderAimTrajectory(ctx, this.player, this.level);

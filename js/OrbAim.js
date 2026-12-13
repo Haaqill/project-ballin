@@ -11,6 +11,12 @@ export function updateOrbAim(game, player) {
     normalTime();
     return;
   }
+  // TLDR No charge left: no aim and no slow-mo.
+  if (player.charges <= 0) {
+    player.cancelAim();
+    normalTime();
+    return;
+  }
   // TLDR Air-shot may start with mouse already held, so anchor immediately.
   if (input.mouse.pressed || (player.isAiming && !player.aimAnchor && input.mouse.down)) {
     player.beginAim(mouse);

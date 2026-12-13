@@ -50,6 +50,14 @@ export class GameOverScene {
     this.messageTimer = Math.max(0, this.messageTimer - dt);
     if (this.leaving || this.age < r.lockTime) return;
     const input = this.game.input;
+    if (!this.won) {
+      const retry = input.wasPressed("reload") || input.wasPressed("jump") || input.wasPressed("confirm") || input.mouse.pressed;
+      if (!retry && !input.wasPressed("back")) return;
+      this.leaving = true;
+      if (retry) openScene(this.game, "play", this.levelIndex);
+      else openScene(this.game, "menu");
+      return;
+    }
     if (this.stats && input.wasPressed("interact")) {
       this.copyShare();
       return;
@@ -207,7 +215,7 @@ export class GameOverScene {
     ctx.fillText(TEXT.gameOver.chips(this.chips, this.totalChips), width / 2, height / 2 + g.chipsDrop);
     ctx.fillStyle = theme.guide;
     ctx.font = CONFIG.ui.fonts.hint;
-    ctx.fillText(TEXT.gameOver.hint, width / 2, height / 2 + g.hintDrop);
+    ctx.fillText(this.won ? TEXT.gameOver.hint : TEXT.gameOver.failHint, width / 2, height / 2 + g.hintDrop);
   }
 
   exit() {}

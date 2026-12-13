@@ -22,6 +22,12 @@ import { JumpPad } from "./JumpPad.js";
 import { WindZone } from "./WindZone.js";
 import { CrumblePlatform } from "./CrumblePlatform.js";
 import { Teleporter } from "./Teleporter.js";
+import { Terrain } from "./Terrain.js";
+import { Jammer } from "./Jammer.js";
+import { ShieldPickup } from "./ShieldPickup.js";
+import { ModeZone } from "./ModeZone.js";
+import { HiddenBlock, PopSpike, Dropper, FakeFloor, FakeChip, FakeCheckpoint, FakeGoal, RunGoal, Chaser } from "./Trolls.js";
+import { FakeWall, Conveyor, BlinkBlock, Crystal, Lava } from "./CaveGimmicks.js";
 
 export const ENTITY_REGISTRY = Object.freeze({
   Roller,
@@ -47,6 +53,24 @@ export const ENTITY_REGISTRY = Object.freeze({
   WindZone,
   CrumblePlatform,
   Teleporter,
+  Jammer,
+  ModeZone,
+  ShieldPickup,
+  FakeWall,
+  Conveyor,
+  BlinkBlock,
+  Crystal,
+  Lava,
+  HiddenBlock,
+  PopSpike,
+  Dropper,
+  FakeFloor,
+  FakeChip,
+  FakeCheckpoint,
+  FakeGoal,
+  RunGoal,
+  Chaser,
+  Terrain,
 });
 
 export function createEntity(data) {

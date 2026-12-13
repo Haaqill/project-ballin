@@ -79,7 +79,7 @@ function toBiped(p, level) {
 
 // TLDR Toggle mode unless on cooldown; blocked attempts set the feedback timer.
 export function tryTransform(p, level) {
-  if (p.transformDelay > 0) {
+  if (p.transformDelay > 0 || p.zoneMode === p.mode) {
     p.transformFeedbackTimer = CONFIG.orb.transformFeedbackTime;
     return;
   }
