@@ -261,6 +261,7 @@ export class PlayScene {
       player: this.player,
       muted: this.game.audio?.muted ?? false,
       terminalText: this.activeTerminalText,
+      playerScreenBottom: this.player ? this.player.y + this.player.height - cam.y : 0,
     });
     this.debugOverlay.render(ctx, {
       player: this.player,

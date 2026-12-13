@@ -16,8 +16,20 @@ export class Door extends Entity {
   }
 
   render(ctx) {
-    const size = { w: this.width, h: this.height };
-    if (blit(ctx, this.open ? "door_open" : "door_closed", this.x, this.y, { size })) return;
-    fillBox(ctx, this, this.open ? PALETTE.cyanGhost : PALETTE.steelDoor);
+    // TLDR Repeat the door art and clip the last piece, instead of stretching it.
+    const tile = CONFIG.physics.tileSize;
+    const stepX = tile * CONFIG.objects.doorDefaultWidthTiles;
+    const stepY = tile * CONFIG.objects.doorDefaultHeightTiles;
+    const name = this.open ? "door_open" : "door_closed";
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(Math.round(this.x), Math.round(this.y), this.width, this.height);
+    ctx.clip();
+    for (let dy = 0; dy < this.height; dy += stepY) {
+      for (let dx = 0; dx < this.width; dx += stepX) {
+        if (!blit(ctx, name, this.x + dx, this.y + dy)) fillBox(ctx, this, this.open ? PALETTE.cyanGhost : PALETTE.steelDoor);
+      }
+    }
+    ctx.restore();
   }
 }

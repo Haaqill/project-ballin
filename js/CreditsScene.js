@@ -159,7 +159,12 @@ export class CreditsScene {
       const { sx, sy, sw, sh } = coverRect(entry.image.naturalWidth, entry.image.naturalHeight, c.photoWidth, c.photoHeight);
       ctx.drawImage(entry.image, sx, sy, sw, sh, px, py, c.photoWidth, c.photoHeight);
     } else {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px, py, c.photoWidth, c.photoHeight);
+      ctx.clip();
       this.drawSilhouette(ctx, px, py, person);
+      ctx.restore();
     }
     ctx.strokeStyle = CONFIG.theme.warehouse.playerAccent;
     const i = CONFIG.ui.strokeInset;

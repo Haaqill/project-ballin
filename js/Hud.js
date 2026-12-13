@@ -23,12 +23,15 @@ export class Hud {
   }
 
   // TLDR Draw top bar, transform warning and terminal text box.
-  render(ctx, { player, muted = false, terminalText = null }) {
+  render(ctx, { player, muted = false, terminalText = null, playerScreenBottom = 0 }) {
     const cfg = CONFIG.hud;
     const theme = CONFIG.theme.warehouse;
     const width = CONFIG.display.width;
     ctx.save();
     ctx.font = cfg.font;
+
+    ctx.fillStyle = PALETTE.hudStrip;
+    ctx.fillRect(0, 0, width, cfg.stripHeight);
 
     ctx.fillStyle = theme.guide;
     ctx.textAlign = "left";
@@ -46,16 +49,18 @@ export class Hud {
       ctx.fillText(TEXT.hud.transformBlocked, width / 2, cfg.feedbackY);
     }
 
-    if (terminalText) this.renderTerminalBox(ctx, terminalText);
+    if (terminalText) this.renderTerminalBox(ctx, terminalText, playerScreenBottom);
     ctx.restore();
   }
 
-  renderTerminalBox(ctx, text) {
+  // TLDR Box sits at the bottom, or jumps to the top when the player is low.
+  renderTerminalBox(ctx, text, playerScreenBottom) {
     const cfg = CONFIG.hud;
     const { width, height } = CONFIG.display;
     const boxW = Math.min(cfg.boxMaxWidth, width - cfg.boxSidePad);
     const boxX = (width - boxW) / 2;
-    const boxY = height - cfg.boxHeight - cfg.boxBottomGap;
+    const lowY = height - cfg.boxHeight - cfg.boxBottomGap;
+    const boxY = playerScreenBottom > lowY - cfg.boxAvoidMargin ? cfg.boxTopY : lowY;
     ctx.fillStyle = PALETTE.hudBox;
     ctx.fillRect(boxX, boxY, boxW, cfg.boxHeight);
     ctx.strokeStyle = PALETTE.cyan;

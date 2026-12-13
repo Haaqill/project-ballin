@@ -193,6 +193,9 @@ export const VIEW_CONFIG = Object.freeze({
     boxHeight: 26,
     boxBottomGap: 8,
     boxTextY: 16,
+    boxTopY: 34,
+    boxAvoidMargin: 32,
+    stripHeight: 20,
   }),
   parallax: Object.freeze({
     farFactor: 0.25,
@@ -202,8 +205,8 @@ export const VIEW_CONFIG = Object.freeze({
     warehouse: Object.freeze({
       backgroundTop: PALETTE.bgTop,
       backgroundBottom: PALETTE.bgBottom,
-      far: PALETTE.steelDark,
-      near: PALETTE.steelTile,
+      far: PALETTE.parallaxFar,
+      near: PALETTE.parallaxNear,
       player: PALETTE.white,
       playerAccent: PALETTE.orange,
       guide: PALETTE.guide,

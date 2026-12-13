@@ -66,6 +66,9 @@ export const PALETTE = Object.freeze({
   debugVelocity: "#58a6ff",
   debugPanel: "rgba(17, 21, 26, 0.82)",
   // TLDR overlays
+  hudStrip: "rgba(17, 21, 26, 0.72)",
+  parallaxFar: "#222a32",
+  parallaxNear: "#252e36",
   hudBox: "rgba(17, 21, 26, 0.88)",
   promptBox: "rgba(17, 21, 26, 0.85)",
   aimBar: "rgba(17, 21, 26, 0.8)",
