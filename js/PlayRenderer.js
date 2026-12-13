@@ -15,8 +15,8 @@ export function renderLoading(ctx, message) {
   ctx.fillText(message, W / 2, H / 2);
 }
 
-export function renderBackground(ctx, cameraX) {
-  const theme = CONFIG.theme.warehouse;
+export function renderBackground(ctx, cameraX, themeName) {
+  const theme = CONFIG.theme[themeName] ?? CONFIG.theme[CONFIG.playView.defaultTheme];
   const gradient = ctx.createLinearGradient(0, 0, 0, H);
   gradient.addColorStop(0, theme.backgroundTop);
   gradient.addColorStop(1, theme.backgroundBottom);

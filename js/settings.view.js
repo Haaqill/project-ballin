@@ -2,6 +2,15 @@
 import { PALETTE } from "./palette.js";
 
 const PARTICLE_COUNTS = Object.freeze({ impact: 10, death: 18, transform: 12, dust: 5, pickup: 8 });
+const WAREHOUSE_THEME = Object.freeze({
+  backgroundTop: PALETTE.bgTop,
+  backgroundBottom: PALETTE.bgBottom,
+  far: PALETTE.parallaxFar,
+  near: PALETTE.parallaxNear,
+  player: PALETTE.white,
+  playerAccent: PALETTE.orange,
+  guide: PALETTE.guide,
+});
 const burst = (count, color, speed, life) => Object.freeze({ count, color, speed, life });
 
 export const VIEW_CONFIG = Object.freeze({
@@ -14,6 +23,10 @@ export const VIEW_CONFIG = Object.freeze({
     checkpoint: burst(PARTICLE_COUNTS.pickup, PALETTE.green, 70, 0.3),
     dust: burst(PARTICLE_COUNTS.dust, PALETTE.guide, 45, 0.22),
     death: burst(PARTICLE_COUNTS.death, PALETTE.warn, 130, 0.4),
+    padBounce: burst(PARTICLE_COUNTS.dust, PALETTE.neon, 70, 0.25),
+    teleport: burst(PARTICLE_COUNTS.transform, PALETTE.portal, 85, 0.3),
+    enemyHit: burst(PARTICLE_COUNTS.pickup, PALETTE.peach, 90, 0.25),
+    crumble: burst(PARTICLE_COUNTS.dust, PALETTE.woodLight, 40, 0.3),
   }),
   playView: Object.freeze({
     loadingFont: "12px monospace",
@@ -23,6 +36,7 @@ export const VIEW_CONFIG = Object.freeze({
       Object.freeze({ color: "far", factor: "farFactor", baseY: 160, period: 72, heightVar: 26 }),
       Object.freeze({ color: "near", factor: "nearFactor", baseY: 200, period: 52, heightVar: 18 }),
     ]),
+    defaultTheme: "warehouse",
     parallaxBaseHeight: 40,
     parallaxHashMul: 17,
     parallaxGap: 8,
@@ -159,7 +173,7 @@ export const VIEW_CONFIG = Object.freeze({
   }),
   // TLDR Rank, par times and result thresholds (read by RunStats).
   run: Object.freeze({
-    parTimes: Object.freeze([150, 80, 130]),
+    parTimes: Object.freeze([150, 100, 130, 140, 150, 160, 220]),
     defaultPar: 120,
     rankAMaxDeaths: 3,
     rankATimeFactor: 1.6,
@@ -242,15 +256,12 @@ export const VIEW_CONFIG = Object.freeze({
     farFactor: 0.25,
     nearFactor: 0.55,
   }),
+  // TLDR Stage themes, picked by level meta.theme. Missing keys fall back to playView.defaultTheme.
   theme: Object.freeze({
-    warehouse: Object.freeze({
-      backgroundTop: PALETTE.bgTop,
-      backgroundBottom: PALETTE.bgBottom,
-      far: PALETTE.parallaxFar,
-      near: PALETTE.parallaxNear,
-      player: PALETTE.white,
-      playerAccent: PALETTE.orange,
-      guide: PALETTE.guide,
-    }),
+    warehouse: WAREHOUSE_THEME,
+    foundry: Object.freeze({ ...WAREHOUSE_THEME, backgroundTop: PALETTE.foundryTop, backgroundBottom: PALETTE.foundryBottom, far: PALETTE.foundryFar, near: PALETTE.foundryNear }),
+    cryo: Object.freeze({ ...WAREHOUSE_THEME, backgroundTop: PALETTE.cryoTop, backgroundBottom: PALETTE.cryoBottom, far: PALETTE.cryoFar, near: PALETTE.cryoNear }),
+    overdrive: Object.freeze({ ...WAREHOUSE_THEME, backgroundTop: PALETTE.neonTop, backgroundBottom: PALETTE.foundryBottom, far: PALETTE.foundryFar, near: PALETTE.neonNear }),
+    neon: Object.freeze({ ...WAREHOUSE_THEME, backgroundTop: PALETTE.neonTop, backgroundBottom: PALETTE.neonBottom, far: PALETTE.neonFar, near: PALETTE.neonNear }),
   }),
 });

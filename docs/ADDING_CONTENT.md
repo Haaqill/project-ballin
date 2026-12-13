@@ -174,7 +174,11 @@ Agar tervalidasi dan berfungsi, kelas harus:
 4. Jika objek memengaruhi tabrakan (seperti `Door`, `Crate`, `BreakablePanel`), `Level.getTile` perlu tahu tipenya; saat ini ia memeriksa ketiga tipe itu secara eksplisit.
 5. Jika perlu suara atau efek, pancarkan event baru dan tambahkan pelanggan (bagian 6 dan daftar event di `ARCHITECTURE.md`).
 
-Props yang dibaca kelas saat ini: `Roller` (`range`, `direction`), `Spiker` (`direction`), `Turret` (`interval`, `initialDelay`), `Lever` dan `ImpactButton` (`target`), `Door` (`widthTiles`, `heightTiles`, `open`), `Bumper` (`strength`), `LaserGrid` (`widthTiles`, `heightTiles`, `onTime`, `offTime`, `active`), `Terminal` (`text`), `BreakablePanel` (`heightTiles`).
+Props yang dibaca kelas saat ini: `Roller` (`range`, `direction`), `Spiker` (`direction`), `Turret` (`interval`, `initialDelay`), `Lever` dan `ImpactButton` (`target`), `Door` (`widthTiles`, `heightTiles`, `open`), `Bumper` (`strength`), `LaserGrid` (`widthTiles`, `heightTiles`, `onTime`, `offTime`, `active`), `Terminal` (`text`), `BreakablePanel` (`heightTiles`), `Hopper` (`range`, `direction`, `interval`, `initialDelay`), `Drone` (`range`, `direction`, `speed`, `phase`; x,y = pusat melayang), `Charger` (`range`, `direction`), `Brute` (`hp`, `range`, `direction`), `SawBlade` (`axis`, `range`, `speed`, `phase`, `radius`; x,y = awal rel), `JumpPad` (`power`), `WindZone` (`widthTiles`, `heightTiles`, `fx`, `fy`; pojok kiri atas), `CrumblePlatform` (`widthTiles`, `delay`, `respawn`; pojok kiri atas), `Teleporter` (`target` = id pasangan).
+
+**Tema stage.** Isi `meta.theme` di JSON level dengan `warehouse`, `foundry`, `cryo`, `neon`, atau `overdrive` (didefinisikan di `theme` pada `settings.view.js`; warna di `palette.js`). Tema yang tidak dikenal jatuh ke `playView.defaultTheme`.
+
+**Tile dinamis padat.** Entity yang punya metode `isSolid()` diperlakukan sebagai tile solid oleh `Level.getTile` (contoh: `CrumblePlatform`).
 
 ### Checklist objek
 
@@ -241,7 +245,7 @@ Saat ini ada empat tipe: `empty`, `solid`, `spike`, `electric`. Menambah tipe ba
 
    Urutan array adalah urutan progres; `goal:reached` memuat level berikutnya.
 
-4. Perbarui `tests/phase6.test.mjs`: tes "CONFIG.levels lists the packaged level modules" membandingkan array dengan daftar tetap, dan akan gagal sampai daftarnya disesuaikan. Tes sinkron JSON dan modul juga akan gagal bila kamu lupa menjalankan generator. Tes di `phase7.test.mjs` memastikan `CONFIG.levels` sama dengan file JSON di disk.
+4. Perbarui `tests/phase6.test.mjs`: tes "CONFIG.levels lists the packaged level modules" membandingkan array dengan daftar tetap, dan akan gagal sampai daftarnya disesuaikan. Tambahkan juga waktu par di `CONFIG.run.parTimes` (`settings.view.js`). Tes sinkron JSON dan modul juga akan gagal bila kamu lupa menjalankan generator. Tes di `phase7.test.mjs` memastikan `CONFIG.levels` sama dengan file JSON di disk.
 
 5. **Level Select dan Continue otomatis memuat level baru.** Menu membaca `meta.name` dan jumlah `Collectible` dari modul level; level terbuka berurutan setelah level sebelumnya selesai. Tidak ada kode menu yang perlu diubah. (Untuk mencoba semua level tanpa menamatkan yang sebelumnya, set `CONFIG.menu.unlockAllLevels = true` sementara.)
 

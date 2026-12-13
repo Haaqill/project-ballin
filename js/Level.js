@@ -11,8 +11,10 @@ const FALLBACK_TILE_COLOR = Object.freeze({
   electric: PALETTE.cyan,
 });
 
-// TLDR Entities that act as solid tiles: closed doors, crates, intact panels.
+// TLDR Entities that act as solid tiles: closed doors, crates, intact panels,
+// or anything exposing isSolid() (e.g. CrumblePlatform).
 function isBlocking(entity) {
+  if (typeof entity.isSolid === "function") return entity.isSolid();
   return (
     (entity.type === "Door" && !entity.open) ||
     entity.type === "Crate" ||
@@ -111,6 +113,10 @@ export class Level {
     const tile = this.legend[symbol];
     if (tile === "electric" && !this.electricActive) return "empty";
     return tile;
+  }
+
+  findById(id) {
+    return this.dynamicEntities.find((entity) => entity.id === id);
   }
 
   findDoor(id) {

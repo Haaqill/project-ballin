@@ -199,6 +199,15 @@ Overlay DOM yang mengubah nilai `CONFIG` saat game berjalan.
 | `Goal` | Memicu `goal:reached` |
 | `Collectible` | Chip Data; dihitung HUD |
 | `Terminal` | Menampilkan teks petunjuk saat pemain dekat |
+| `Hopper` | Melompat berkala; mengejar pemain yang dekat |
+| `Drone` | Terbang patroli sambil naik-turun; mengabaikan tile |
+| `Charger` | Patroli; melihat pemain, berkedip (windup), lalu menerjang |
+| `Brute` | Berlapis baja; butuh `hp` hantaman Orb cepat, tiap hantaman memantulkan Orb |
+| `SawBlade` | Gergaji di rel (`axis`, `range`, `speed`, `phase`); membunuh kedua mode |
+| `JumpPad` | Melontarkan Biped ke atas dan memantulkan Orb yang jatuh (`power`) |
+| `WindZone` | Area gaya (`fx`, `fy` px/s²); `fy` negatif = hembusan ke atas |
+| `CrumblePlatform` | Platform solid yang runtuh setelah diinjak lalu kembali (`isSolid()`) |
+| `Teleporter` | Portal berpasangan lewat `target`; kecepatan dipertahankan |
 
 ### Aset prosedural
 
@@ -224,6 +233,10 @@ Overlay DOM yang mengubah nilai `CONFIG` saat game berjalan.
 | `checkpoint:activated` | `{ id, mode }` | `Checkpoint` | `PlayScene`, `Audio` |
 | `collectible:collected` | `{ id }` | `Collectible` | `Hud`, `PlayScene`, `Audio` |
 | `goal:reached` | `{ id }` | `Goal` | `PlayScene`, `Audio` |
+| `enemy:hit` | `{ type, enemy, hp }` | `Brute` | `PlayEffects`, `Audio` |
+| `pad:bounced` | `{ id }` | `JumpPad` | `PlayEffects`, `Audio` |
+| `teleport:used` | `{ id, target }` | `Teleporter` | `PlayEffects`, `Audio` |
+| `crumble:started` / `crumble:fell` | `{ id }` / `{ id, at }` | `CrumblePlatform` | `Audio` / `PlayEffects` |
 
 Nilai `cause` pada `player:died`: `enemy`, `projectile`, `hazard`, `fall`, `crush`.
 

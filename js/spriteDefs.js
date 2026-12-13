@@ -115,6 +115,72 @@ export const SPRITE_DEFS = {
   spiker_dead: spikerDef(false),
   turret_active: turretDef(true),
   turret_dead: turretDef(false),
+  hopper_active: hopperDef(true),
+  hopper_dead: hopperDef(false),
+  drone_active: droneDef(true),
+  drone_dead: droneDef(false),
+  charger_active: chargerDef("active"),
+  charger_alert: chargerDef("alert"),
+  charger_dead: chargerDef("dead"),
+  brute_active: bruteDef("active"),
+  brute_hurt: bruteDef("hurt"),
+  brute_dead: bruteDef("dead"),
+  jump_pad: {
+    size: () => [O().jumpPadWidth, O().jumpPadHeight],
+    paint(ctx, w, h, frame) {
+      const lift = frame === 1 ? 0 : 2;
+      rect(ctx, C.steelDark, 0, h - 2, w, 2);
+      rect(ctx, C.neon, 1, lift, w - 2, h - 2 - lift);
+      rect(ctx, C.mint, 3, lift, w - 6, 1);
+    },
+  },
+  crumble_tile: {
+    size: () => [T(), T()],
+    paint(ctx, s, h, frame) {
+      rect(ctx, C.woodFallback, 0, 0, s, s);
+      rect(ctx, C.woodLight, 0, 0, s, 2);
+      rect(ctx, C.woodDark, 0, s - 2, s, 2);
+      rect(ctx, C.woodDark, 3, 5, 3, 3);
+      rect(ctx, C.woodDark, 10, 8, 3, 3);
+      if (frame === 1) {
+        ctx.strokeStyle = C.woodDark;
+        ctx.beginPath();
+        ctx.moveTo(8, 0);
+        ctx.lineTo(5, 7);
+        ctx.lineTo(10, 12);
+        ctx.lineTo(7, s);
+        ctx.stroke();
+      }
+    },
+  },
+  teleporter: {
+    size: () => [O().teleporterWidth, O().teleporterHeight],
+    paint(ctx, w, h, frame) {
+      rect(ctx, C.steelDark, 0, h - 3, w, 3);
+      rect(ctx, C.violetDark, 1, 2, 2, h - 5);
+      rect(ctx, C.violetDark, w - 3, 2, 2, h - 5);
+      rect(ctx, frame === 0 ? C.portal : C.violet, 3, 2, w - 6, h - 5);
+      rect(ctx, C.portalCore, w / 2 - 1, frame === 0 ? 6 : 10, 2, h - 14);
+    },
+  },
+  saw: {
+    size: () => [O().sawRadius * 2 + 2, O().sawRadius * 2 + 2],
+    paint(ctx, d) {
+      const r = O().sawRadius;
+      const c = d / 2;
+      ctx.fillStyle = C.steelRoller;
+      ctx.beginPath();
+      for (let i = 0; i < 12; i += 1) {
+        const a = (i / 12) * Math.PI * 2;
+        const rr = i % 2 === 0 ? r : r - 2;
+        ctx.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr);
+      }
+      ctx.closePath();
+      ctx.fill();
+      disc(ctx, C.steelDark, c, c, 2.5);
+      disc(ctx, C.laser, c, c, 1);
+    },
+  },
   projectile: {
     size: () => {
       const d = E().projectileRadius * 2 + E().projectileSpritePad * 2;
@@ -260,6 +326,72 @@ function checkpointDef(on) {
     paint(ctx, w, h) {
       rect(ctx, C.steelMid, w / 2 - 2, 4, 4, h - 4);
       rect(ctx, on ? C.green : C.guide, 2, 0, w - 4, 6);
+    },
+  };
+}
+
+function hopperDef(active) {
+  return {
+    size: () => [E().hopperWidth, E().hopperHeight],
+    paint(ctx, w, h) {
+      rect(ctx, active ? C.violet : C.steelBody, 0, 2, w, h - 4);
+      rect(ctx, active ? C.violetDark : C.steelDark, 1, h - 2, 3, 2);
+      rect(ctx, active ? C.violetDark : C.steelDark, w - 4, h - 2, 3, 2);
+      rect(ctx, active ? C.red : C.greenDark, w / 2 - 2, 3, 4, 3);
+    },
+  };
+}
+
+function droneDef(active) {
+  return {
+    size: () => [E().droneWidth, E().droneHeight],
+    paint(ctx, w, h) {
+      rect(ctx, C.steelDark, 1, 0, w - 2, 2);
+      rect(ctx, active ? C.steelRoller : C.steelBody, 2, 2, w - 4, h - 4);
+      rect(ctx, active ? C.cyan : C.steelGrey, 3, h - 3, w - 6, 3);
+      rect(ctx, active ? C.red : C.greenDark, w / 2 - 2, 4, 4, 2);
+    },
+  };
+}
+
+function chargerDef(state) {
+  const palette = { active: [C.magma, C.red], alert: [C.orange, C.cream], dead: [C.steelBody, C.greenDark] }[state];
+  return {
+    size: () => [E().chargerWidth, E().chargerHeight],
+    paint(ctx, w, h) {
+      rect(ctx, palette[0], 0, 3, w, h - 3);
+      rect(ctx, C.steelDark, 1, h - 3, 4, 3);
+      rect(ctx, C.steelDark, w - 5, h - 3, 4, 3);
+      ctx.fillStyle = state === "dead" ? C.steelGrey : C.cream;
+      ctx.beginPath();
+      ctx.moveTo(w - 6, 3);
+      ctx.lineTo(w - 2, 0);
+      ctx.lineTo(w, 3);
+      ctx.fill();
+      rect(ctx, palette[1], w - 7, 5, 3, 2);
+    },
+  };
+}
+
+function bruteDef(state) {
+  const body = { active: C.magmaDark, hurt: C.spikerBody, dead: C.steelBody }[state];
+  return {
+    size: () => [E().bruteWidth, E().bruteHeight],
+    paint(ctx, w, h) {
+      rect(ctx, body, 0, 2, w, h - 2);
+      rect(ctx, C.steelDark, 0, 0, w, 3);
+      rect(ctx, C.steelLight, 2, 4, w - 4, 3);
+      rect(ctx, C.steelDark, 1, h - 3, 5, 3);
+      rect(ctx, C.steelDark, w - 6, h - 3, 5, 3);
+      rect(ctx, state === "dead" ? C.greenDark : C.red, w / 2 - 3, 9, 6, 2);
+      if (state === "hurt") {
+        ctx.strokeStyle = C.steelDark;
+        ctx.beginPath();
+        ctx.moveTo(4, 4);
+        ctx.lineTo(8, 9);
+        ctx.lineTo(6, h);
+        ctx.stroke();
+      }
     },
   };
 }

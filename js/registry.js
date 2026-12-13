@@ -13,6 +13,15 @@ import { Checkpoint } from "./Checkpoint.js";
 import { Goal } from "./Goal.js";
 import { Collectible } from "./Collectible.js";
 import { Terminal } from "./Terminal.js";
+import { Hopper } from "./Hopper.js";
+import { Drone } from "./Drone.js";
+import { Charger } from "./Charger.js";
+import { Brute } from "./Brute.js";
+import { SawBlade } from "./SawBlade.js";
+import { JumpPad } from "./JumpPad.js";
+import { WindZone } from "./WindZone.js";
+import { CrumblePlatform } from "./CrumblePlatform.js";
+import { Teleporter } from "./Teleporter.js";
 
 export const ENTITY_REGISTRY = Object.freeze({
   Roller,
@@ -29,6 +38,15 @@ export const ENTITY_REGISTRY = Object.freeze({
   Goal,
   Collectible,
   Terminal,
+  Hopper,
+  Drone,
+  Charger,
+  Brute,
+  SawBlade,
+  JumpPad,
+  WindZone,
+  CrumblePlatform,
+  Teleporter,
 });
 
 export function createEntity(data) {

@@ -38,6 +38,15 @@ export class PlayEffects {
       }),
       bus.on("collectible:collected", atPlayer(CONFIG.fx.collectible)),
       bus.on("checkpoint:activated", atPlayer(CONFIG.fx.checkpoint)),
+      bus.on("pad:bounced", atPlayer(CONFIG.fx.padBounce)),
+      bus.on("teleport:used", atPlayer(CONFIG.fx.teleport)),
+      bus.on("enemy:hit", ({ enemy }) => {
+        this.impactFeedback();
+        if (enemy) this.burst(CONFIG.fx.enemyHit, centerOf(enemy));
+      }),
+      bus.on("crumble:fell", ({ at }) => {
+        if (at) this.burst(CONFIG.fx.crumble, at);
+      }),
     ];
   }
 

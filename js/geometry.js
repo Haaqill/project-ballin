@@ -22,3 +22,12 @@ export function orbCenter(player) {
 export function tileOverlapsBox(px, py, size, box) {
   return px < box.x + box.width && px + size > box.x && py < box.y + box.height && py + size > box.y;
 }
+
+// TLDR Circle (cx,cy,r) vs player: orb uses its circle, biped its box.
+export function circleHitsPlayer(cx, cy, r, player) {
+  if (player.mode === "orb") {
+    const c = orbCenter(player);
+    return Math.hypot(c.x - cx, c.y - cy) <= r + player.radius;
+  }
+  return circleHitsRect(cx, cy, r, player);
+}

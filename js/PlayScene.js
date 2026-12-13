@@ -259,7 +259,7 @@ export class PlayScene {
       return;
     }
     const cam = this.game.camera;
-    renderBackground(ctx, cam.x);
+    renderBackground(ctx, cam.x, this.level.meta?.theme);
     const shake = cam.getOffset(this.game.rng);
     const aiming = this.player?.mode === "orb" && this.player.isAiming && this.player.aimAnchor;
     ctx.save();

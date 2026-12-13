@@ -25,6 +25,9 @@ export const SOUNDS = Object.freeze({
   laser: [tone(720, 360, 0.08, "sawtooth", 0.08)],
   projectile: [tone(560, 260, 0.07, "square", 0.1)],
   collectible: [tone(587, null, 0.07, "triangle", 0.18), tone(880, null, 0.14, "triangle", 0.18, 0.06)],
+  pad: [tone(300, 760, 0.14, "square", 0.16)],
+  teleport: [tone(900, 300, 0.1, "sine", 0.18), tone(300, 900, 0.12, "sine", 0.18, 0.09)],
+  crumble: [noise(0.1, 0.12)],
   goal: [
     tone(523, null, 0.09, "triangle", 0.2),
     tone(659, null, 0.09, "triangle", 0.2, 0.09),
@@ -45,4 +48,8 @@ export const EVENT_SOUNDS = Object.freeze({
   "panel:broken": () => ["impact"],
   "collectible:collected": () => ["collectible"],
   "goal:reached": () => ["goal"],
+  "pad:bounced": () => ["pad"],
+  "teleport:used": () => ["teleport"],
+  "enemy:hit": () => ["impact"],
+  "crumble:started": () => ["crumble"],
 });

@@ -11,6 +11,15 @@ const playerBus = (e, c) => e.update(c.dt, c.player, c.game.bus);
 
 export const UPDATERS = Object.freeze({
   Roller: enemyUpdate,
+  Hopper: enemyUpdate,
+  Drone: enemyUpdate,
+  Charger: enemyUpdate,
+  Brute: enemyUpdate,
+  SawBlade: playerBus,
+  JumpPad: playerBus,
+  WindZone: (e, c) => e.update(c.dt, c.player),
+  CrumblePlatform: playerBus,
+  Teleporter: (e, c) => e.update(c.dt, c.player, c.game.bus, c.level),
   Spiker: enemyUpdate,
   Turret: (e, c) => e.update(c.dt, c.level, c.player, c.game.bus, c.scene),
   // TLDR Lever toggles once per press; latch blocks hold-repeat.
