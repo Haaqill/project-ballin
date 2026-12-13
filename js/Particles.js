@@ -1,4 +1,5 @@
 import { CONFIG } from "./settings.js";
+import { PALETTE } from "./palette.js";
 
 export class Particles {
   constructor(rng) {
@@ -6,18 +7,26 @@ export class Particles {
     this.items = [];
   }
 
-  emitBurst(x, y, count = 8, color = "#ff9d42", speed = 90, life = 0.35, size = 2) {
+  emitBurst(
+    x,
+    y,
+    count = CONFIG.particles.burstDefaultCount,
+    color = PALETTE.orange,
+    speed = CONFIG.particles.burstSpeed,
+    life = CONFIG.particles.burstLife,
+    size = CONFIG.particles.burstSize,
+  ) {
     for (let i = 0; i < count; i += 1) {
       if (this.items.length >= CONFIG.particles.maxCount) {
         this.items.shift();
       }
       const angle = (this.rng ? this.rng.next() : Math.random()) * Math.PI * 2;
-      const mag = (0.3 + 0.7 * (this.rng ? this.rng.next() : Math.random())) * speed;
+      const mag = (CONFIG.particles.burstSpeedMin + (1 - CONFIG.particles.burstSpeedMin) * (this.rng ? this.rng.next() : Math.random())) * speed;
       this.items.push({
         x,
         y,
         vx: Math.cos(angle) * mag,
-        vy: Math.sin(angle) * mag - 20,
+        vy: Math.sin(angle) * mag - CONFIG.particles.burstLift,
         life,
         maxLife: life,
         color,
@@ -26,7 +35,7 @@ export class Particles {
     }
   }
 
-  emitTrail(x, y, color = "#ff9d42") {
+  emitTrail(x, y, color = PALETTE.orange) {
     if (this.items.length >= CONFIG.particles.maxCount) {
       this.items.shift();
     }
@@ -35,10 +44,10 @@ export class Particles {
       y,
       vx: 0,
       vy: 0,
-      life: 0.18,
-      maxLife: 0.18,
+      life: CONFIG.particles.trailLife,
+      maxLife: CONFIG.particles.trailLife,
       color,
-      size: 2,
+      size: CONFIG.particles.trailSize,
     });
   }
 
@@ -50,7 +59,7 @@ export class Particles {
         this.items.splice(i, 1);
         continue;
       }
-      p.vy += CONFIG.physics.gravity * 0.35 * dt;
+      p.vy += CONFIG.physics.gravity * CONFIG.particles.gravityFactor * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
     }

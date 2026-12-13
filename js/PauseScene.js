@@ -1,3 +1,9 @@
+import { CONFIG } from "./settings.js";
+import { PALETTE } from "./palette.js";
+import { TEXT } from "./strings.js";
+import { openScene } from "./scenes.js";
+
+// TLDR Overlay on top of the frozen play scene: resume, restart, or quit to menu.
 export class PauseScene {
   constructor(game, previousScene = null) {
     this.game = game;
@@ -5,46 +11,42 @@ export class PauseScene {
   }
 
   enter() {
-    this.game.time.setTimeScale(this.game.config.time.defaultTimeScale);
+    this.game.time.setTimeScale(CONFIG.time.defaultTimeScale);
   }
 
   update() {
-    if (this.game.input.wasPressed("pause")) {
-      if (this.previousScene) {
-        this.game.setScene(this.previousScene);
-      }
+    const input = this.game.input;
+    if (input.wasPressed("pause")) {
+      if (this.previousScene) this.game.setScene(this.previousScene);
       return;
     }
-    if (this.game.input.wasPressed("reload")) {
+    if (input.wasPressed("reload")) {
       const levelIndex = this.previousScene?.levelIndex ?? 0;
       this.previousScene?.cleanup?.();
-      import("./PlayScene.js").then(({ PlayScene }) => {
-        this.game.setScene(new PlayScene(this.game, levelIndex));
-      });
+      openScene(this.game, "play", levelIndex);
       return;
     }
-    if (this.game.input.wasPressed("quitToMenu")) {
+    if (input.wasPressed("quitToMenu")) {
       this.previousScene?.cleanup?.();
-      import("./MenuScene.js").then(({ MenuScene }) => {
-        this.game.setScene(new MenuScene(this.game));
-      });
+      openScene(this.game, "menu");
     }
   }
 
   render(ctx, camera, alpha) {
     this.previousScene?.render?.(ctx, camera, alpha);
-    const { width, height } = this.game.config.display;
-    const theme = this.game.config.theme.warehouse;
+    const { width, height } = CONFIG.display;
+    const theme = CONFIG.theme.warehouse;
+    const p = CONFIG.ui.pause;
     ctx.save();
-    ctx.fillStyle = "rgba(16, 19, 24, 0.78)";
+    ctx.fillStyle = PALETTE.pauseDim;
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = theme.player;
     ctx.textAlign = "center";
-    ctx.font = "bold 20px monospace";
-    ctx.fillText("PAUSED", width / 2, height / 2 - 14);
+    ctx.font = CONFIG.ui.fonts.heading;
+    ctx.fillText(TEXT.pause.title, width / 2, height / 2 - p.titleLift);
     ctx.fillStyle = theme.guide;
-    ctx.font = "10px monospace";
-    ctx.fillText("P / ESC: Resume  |  R: Restart  |  BACKSPACE: Main Menu", width / 2, height / 2 + 12);
+    ctx.font = CONFIG.ui.fonts.hint;
+    ctx.fillText(TEXT.pause.hint, width / 2, height / 2 + p.hintDrop);
     ctx.restore();
   }
 

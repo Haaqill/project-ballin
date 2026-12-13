@@ -1,6 +1,7 @@
 import { CONFIG } from "./settings.js";
+import { PALETTE } from "./palette.js";
 import { Entity } from "./Entity.js";
-import { Sprites } from "./Sprites.js";
+import { blit, fillBox } from "./draw.js";
 
 export class Terminal extends Entity {
   constructor(data) {
@@ -22,24 +23,17 @@ export class Terminal extends Entity {
       this.active = false;
       return;
     }
-    const cx = player.x + player.width / 2;
-    const cy = player.y + player.height / 2;
-    const tx = this.x + this.width / 2;
-    const ty = this.y + this.height / 2;
-    this.active = Math.hypot(cx - tx, cy - ty) <= CONFIG.hud.terminalPromptDistance;
+    const dx = player.x + player.width / 2 - (this.x + this.width / 2);
+    const dy = player.y + player.height / 2 - (this.y + this.height / 2);
+    this.active = Math.hypot(dx, dy) <= CONFIG.hud.terminalPromptDistance;
   }
 
   render(ctx) {
-    const sprite = Sprites.get("terminal");
-    if (sprite) {
-      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
-    } else {
-      ctx.fillStyle = "#4b565e";
-      ctx.fillRect(Math.round(this.x), Math.round(this.y), this.width, this.height);
-    }
+    if (!blit(ctx, "terminal", this.x, this.y)) fillBox(ctx, this, PALETTE.steelBody);
     if (this.active) {
-      ctx.fillStyle = "#70b7d2";
-      ctx.fillRect(Math.round(this.x + this.width / 2 - 1), Math.round(this.y - 4), 2, 2);
+      const m = CONFIG.objects.terminalMarkerSize;
+      ctx.fillStyle = PALETTE.cyan;
+      ctx.fillRect(Math.round(this.x + this.width / 2 - m / 2), Math.round(this.y - CONFIG.objects.terminalMarkerLift), m, m);
     }
   }
 }

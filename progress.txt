@@ -1,0 +1,55 @@
+PROJECT BALLIN (UNIT-B platformer) - REFACTOR PROGRESS  [backup memory: re-read this to resume]
+=====================================================================================
+USER RULES (follow always)
+- Goal: refactor, keep visual + behaviour identical. "As long as it works."
+- Qualities: CLEAN, ROBUST, MODULAR, SCALABLE, STRICT SoC, NO HARDCODE, SETTING CONFIGURABLE.
+- Do NOT waste effort debugging/testing. Ship in PARTS (zip of whole project each part) + progress.txt.
+- Comments: max 2 lines. Line 1 = "// TLDR <what it does>" (one line). Line 2 (optional) = "// formula or smh".
+  Block comment /* ... */ counts as 1 line if used. Keep comments short.
+- Do not recall memory; new chat.
+- Stack: vanilla ES modules, canvas 480x270, flat js/ folder (tests/phase6 asserts js/ is flat - keep flat).
+
+ARCHITECTURE ADDED IN REFACTOR
+- js/palette.js    PALETTE: every color. No hex/rgba outside this file.
+- js/strings.js    TEXT: all player-facing text (HUD, level info done; scenes TODO).
+- js/settings.js   CONFIG: new sections/keys (see below). theme.warehouse now built from PALETTE.
+- js/geometry.js   aabbOverlap, circleHitsRect, orbCenter, tileOverlapsBox (replaces copy-pasted math).
+- js/draw.js       blit(ctx,name,x,y,{frame,offset,size}) + fillBox(ctx,box,color) (sprite draw + fallback).
+- js/spriteDefs.js declarative SPRITE_DEFS {name:{size(),paint()}}; Sprites.js is only the cache.
+- Enemy.js         base now has spriteBase + resolvePlayerContact(); Roller/Spiker/Turret slimmed.
+- Level.js         findDoor(id), isBlocking(), tile types from TILE_TYPES, electric cycle from CONFIG.level.
+New CONFIG keys: loop.maxUpdatesPerFrame, rng.seed, enemy.{projectileSpritePad,rollerGravityFactor,spikerFallSpeed},
+ objects.{cratePushDistance,bumperBounce,collectiblePickupPad,laserBeamThickness,laserDefaultOnTime,
+ laserDefaultOffTime,doorDefaultWidthTiles,doorDefaultHeightTiles,terminalMarkerSize,terminalMarkerLift},
+ level.{electricCycle,electricOnTime}, particles.{burstDefaultCount,burstSpeed,burstLife,burstSize,
+ burstSpeedMin,burstLift,trailLife,trailSize,gravityFactor}, hud.{font,margin,lineY,feedbackY,boxMaxWidth,
+ boxSidePad,boxHeight,boxBottomGap,boxTextY}.
+
+STATUS
+PART 1 (DONE): palette, strings(hud+levelInfo), settings additions, geometry, draw, spriteDefs, Sprites,
+  Enemy, Roller, Spiker, Turret, Projectile, Lever, Door, Crate, ImpactButton, BreakablePanel, Bumper,
+  LaserGrid, Checkpoint, Goal, Collectible, Terminal, Level, Particles, Hud, Game (maxUpdates), Rng, LevelCatalog.
+PART 2 (DONE): collision.js (flagContact, tileBox, uses geometry; overlapsAabb kept as alias), step.js
+  (magic numbers -> CONFIG.contact), Player.js (+resetToStart, rendering moved out), NEW PlayerView.js,
+  PlayScene.js split into: PlayEffects.js (events->fx, presets CONFIG.fx), EntityUpdater.js (UPDATERS table
+  by entity type; add type = add entry), TileHazards.js (findTileDeath, penetrationInto), OrbAim.js (slingshot
+  input), PlayRenderer.js (background/parallax/prompts/aim, config CONFIG.playView). PlayScene = orchestrator only.
+  New CONFIG: contact, playerView, fx, playView, debugWarp. New palette: promptBox, aimBar, prompt.
+  New TEXT: play.*.
+PART 3 (DONE): scenes.js (openScene lazy registry), ui.js (hit, PointerTracker, fillBackground, drawHeading,
+  drawHint, drawRowBox), MenuScene, LevelSelectScene, CreditsScene (coverRect/fitFontSize exports kept),
+  PauseScene, GameOverScene. Layout -> CONFIG.ui.{fonts,menu,levelSelect,credits,pause,gameOver};
+  text -> TEXT.{menu,levelSelect,credits,pause,gameOver}; colors -> PALETTE (menu*, locked, row*, card*, pauseDim).
+PART 4 (DONE): audioDefs.js (SOUNDS recipes + EVENT_SOUNDS map) + Audio.js engine (CONFIG.audio.tone*),
+  DebugOverlay split into small methods (CONFIG.debug, PALETTE.debug*), TuningPanel text -> TEXT.tuning +
+  CONFIG.tuning.statusMs. TuningModel already schema-driven (unchanged).
+PART 5 (DONE): docs/ARCHITECTURE.md section 11 added. No hex/rgba left outside palette.js/level data.
+
+ALL PARTS DONE. Final zip = project-ballin-refactor-final.zip.
+KNOWN / NOT DONE (intentional per user "no testing"):
+- Tests NOT run, NOT updated. Likely needing touch-up if user runs them: tests/phase6 (js/ flat check still ok),
+  any test calling removed Player.render internals or Sprites internals; PlayScene.penetrationInto kept as wrapper.
+- Fallback (no-canvas) drawing of enemies simplified to one flat box (browser visuals unchanged).
+- Optional future: split settings.js into per-domain files; move TuningModel schema labels to strings.js;
+  scripts/build-level-modules.mjs and SaveData.js untouched (already clean).
+- Resume rule: read this file, then continue from first TODO; keep comment style (max 2 lines, "// TLDR ...").

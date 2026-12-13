@@ -1,5 +1,12 @@
+import { CONFIG } from "./settings.js";
+import { PALETTE } from "./palette.js";
+import { TEXT } from "./strings.js";
+import { openScene } from "./scenes.js";
+import { fillBackground } from "./ui.js";
+
+// TLDR End screen (level complete / game over) with chip count; any jump/click returns to menu.
 export class GameOverScene {
-  constructor(game, { won = false, chips = 0, totalChips = 3 } = {}) {
+  constructor(game, { won = false, chips = 0, totalChips = CONFIG.hud.totalCollectibles } = {}) {
     this.game = game;
     this.won = won;
     this.chips = chips;
@@ -7,32 +14,28 @@ export class GameOverScene {
   }
 
   enter() {
-    this.game.time.setTimeScale(this.game.config.time.defaultTimeScale);
+    this.game.time.setTimeScale(CONFIG.time.defaultTimeScale);
   }
 
   update() {
-    if (this.game.input.wasPressed("jump") || this.game.input.mouse.pressed) {
-      import("./MenuScene.js").then(({ MenuScene }) => {
-        this.game.setScene(new MenuScene(this.game));
-      });
-    }
+    if (this.game.input.wasPressed("jump") || this.game.input.mouse.pressed) openScene(this.game, "menu");
   }
 
   render(ctx) {
-    const { width, height } = this.game.config.display;
-    const theme = this.game.config.theme.warehouse;
-    ctx.fillStyle = theme.backgroundBottom;
-    ctx.fillRect(0, 0, width, height);
+    const { width, height } = CONFIG.display;
+    const theme = CONFIG.theme.warehouse;
+    const g = CONFIG.ui.gameOver;
+    fillBackground(ctx, true);
     ctx.textAlign = "center";
-    ctx.fillStyle = this.won ? "#72d48f" : "#ff7b72";
-    ctx.font = "bold 20px monospace";
-    ctx.fillText(this.won ? "LEVEL COMPLETE" : "GAME OVER", width / 2, height / 2 - 20);
+    ctx.fillStyle = this.won ? PALETTE.green : PALETTE.warn;
+    ctx.font = CONFIG.ui.fonts.heading;
+    ctx.fillText(this.won ? TEXT.gameOver.won : TEXT.gameOver.lost, width / 2, height / 2 - g.titleLift);
     ctx.fillStyle = theme.player;
-    ctx.font = "11px monospace";
-    ctx.fillText(`Data Chips: ${this.chips} / ${this.totalChips}`, width / 2, height / 2 + 4);
+    ctx.font = CONFIG.ui.fonts.body;
+    ctx.fillText(TEXT.gameOver.chips(this.chips, this.totalChips), width / 2, height / 2 + g.chipsDrop);
     ctx.fillStyle = theme.guide;
-    ctx.font = "10px monospace";
-    ctx.fillText("Press SPACE or click for the main menu", width / 2, height / 2 + 26);
+    ctx.font = CONFIG.ui.fonts.hint;
+    ctx.fillText(TEXT.gameOver.hint, width / 2, height / 2 + g.hintDrop);
   }
 
   exit() {}

@@ -95,7 +95,7 @@ export function stepOrb(state, dt, level) {
   };
   const speedBeforeImpact = Math.hypot(next.vx, next.vy);
   const maxDisplacement = Math.hypot(next.vx * dt, next.vy * dt);
-  const subSteps = Math.max(1, Math.ceil(maxDisplacement / Math.max(1, next.radius * 0.5)));
+  const subSteps = Math.max(1, Math.ceil(maxDisplacement / Math.max(1, next.radius * CONFIG.contact.substepRadiusFactor)));
   const subDt = dt / subSteps;
 
   let ground = false;
@@ -152,7 +152,7 @@ export function stepOrb(state, dt, level) {
   const speedAfterImpact = Math.hypot(next.vx, next.vy);
   if (next.wallLeft || next.wallRight || next.ceiling || next.ground) {
     const impactLoss = speedBeforeImpact - speedAfterImpact;
-    if (impactLoss > CONFIG.orb.attackSpeedThreshold * 0.25) {
+    if (impactLoss > CONFIG.orb.attackSpeedThreshold * CONFIG.contact.impactLossFactor) {
       next.impact = true;
       // Speed just before the bounce: breakable things judge the hit by this, not by the
       // already-reduced speed after the bounce.
@@ -172,11 +172,11 @@ export function stepOrb(state, dt, level) {
     next.resting = false;
   }
 
-  next.solidInvariantViolation = isCircleInsideSolid(next, level, 0.05);
+  next.solidInvariantViolation = isCircleInsideSolid(next, level, CONFIG.contact.solidTolerance);
   return next;
 }
 
-export function predictOrbTrajectory(state, level, sampleCount = 4, stepsPerPoint = 6) {
+export function predictOrbTrajectory(state, level, sampleCount = CONFIG.contact.predictSamples, stepsPerPoint = CONFIG.contact.predictStepsPerPoint) {
   const points = [];
   let next = { ...state, resting: false, restCounter: 0 };
   const dt = CONFIG.loop.fixedStep;

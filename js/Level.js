@@ -1,7 +1,24 @@
 import { CONFIG } from "./settings.js";
-import { getTileType } from "./TileTypes.js";
+import { PALETTE } from "./palette.js";
+import { getTileType, TILE_TYPES } from "./TileTypes.js";
+import { tileOverlapsBox } from "./geometry.js";
 import { createEntity, ENTITY_REGISTRY } from "./registry.js";
 import { Sprites } from "./Sprites.js";
+
+const FALLBACK_TILE_COLOR = Object.freeze({
+  solid: PALETTE.steelTile,
+  spike: PALETTE.orange,
+  electric: PALETTE.cyan,
+});
+
+// TLDR Entities that act as solid tiles: closed doors, crates, intact panels.
+function isBlocking(entity) {
+  return (
+    (entity.type === "Door" && !entity.open) ||
+    entity.type === "Crate" ||
+    (entity.type === "BreakablePanel" && !entity.broken)
+  );
+}
 
 export class Level {
   constructor(data) {
@@ -43,7 +60,7 @@ export class Level {
     if (data.tiles.rows.length !== data.size.h) {
       throw new Error(`Level validation failed: expected ${data.size.h} rows, found ${data.tiles.rows.length}`);
     }
-    const allowedTypes = new Set(["empty", "solid", "spike", "electric"]);
+    const allowedTypes = new Set(Object.keys(TILE_TYPES));
     for (const [symbol, typeName] of Object.entries(data.tiles.legend)) {
       if (!allowedTypes.has(typeName)) {
         throw new Error(`Level validation failed: unknown tile type '${typeName}' for symbol '${symbol}'`);
@@ -88,20 +105,7 @@ export class Level {
     const px = tx * this.tileSize;
     const py = ty * this.tileSize;
     for (const entity of this.dynamicEntities) {
-      if (entity.type === "Door" && !entity.open &&
-        px < entity.x + entity.width &&
-        px + this.tileSize > entity.x &&
-        py < entity.y + entity.height &&
-        py + this.tileSize > entity.y) {
-        return "solid";
-      }
-      if ((entity.type === "Crate" || (entity.type === "BreakablePanel" && !entity.broken)) &&
-        px < entity.x + entity.width &&
-        px + this.tileSize > entity.x &&
-        py < entity.y + entity.height &&
-        py + this.tileSize > entity.y) {
-        return "solid";
-      }
+      if (isBlocking(entity) && tileOverlapsBox(px, py, this.tileSize, entity)) return "solid";
     }
     const symbol = this.rows[ty][tx];
     const tile = this.legend[symbol];
@@ -109,10 +113,15 @@ export class Level {
     return tile;
   }
 
+  findDoor(id) {
+    return this.dynamicEntities.find((entity) => entity.id === id && entity.type === "Door");
+  }
+
+  // TLDR Electric tiles pulse on/off by a fixed cycle.
+  // active = (t mod cycle) < onTime
   update(dt) {
     this.electricTimer += dt;
-    const cycle = 1.2;
-    this.electricActive = (this.electricTimer % cycle) < 0.8;
+    this.electricActive = (this.electricTimer % CONFIG.level.electricCycle) < CONFIG.level.electricOnTime;
   }
 
   render(ctx) {
@@ -126,23 +135,9 @@ export class Level {
         const sprite = Sprites.get(`tile_${typeName}`);
         if (sprite) {
           ctx.drawImage(sprite, px, py);
-        } else if (typeName === "solid") {
-          ctx.fillStyle = "#34414a";
+        } else {
+          ctx.fillStyle = FALLBACK_TILE_COLOR[typeName] ?? PALETTE.steelTile;
           ctx.fillRect(px, py, this.tileSize, this.tileSize);
-          ctx.fillStyle = "#566774";
-          ctx.fillRect(px, py, this.tileSize, 2);
-        } else if (typeName === "spike") {
-          ctx.fillStyle = "#ff9d42";
-          for (let i = 0; i < 2; i += 1) {
-            ctx.beginPath();
-            ctx.moveTo(px + i * 8, py + this.tileSize);
-            ctx.lineTo(px + i * 8 + 4, py);
-            ctx.lineTo(px + i * 8 + 8, py + this.tileSize);
-            ctx.fill();
-          }
-        } else if (typeName === "electric") {
-          ctx.fillStyle = "#70b7d2";
-          ctx.fillRect(px, py + 6, this.tileSize, 4);
         }
       }
     }

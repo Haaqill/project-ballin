@@ -1,7 +1,6 @@
 import { CONFIG } from "./settings.js";
 import { Enemy } from "./Enemy.js";
 import { moveAabb } from "./collision.js";
-import { Sprites } from "./Sprites.js";
 
 export class Roller extends Enemy {
   constructor({ x, y, props = {} }) {
@@ -11,6 +10,7 @@ export class Roller extends Enemy {
       width: CONFIG.enemy.rollerWidth,
       height: CONFIG.enemy.rollerHeight,
       type: "Roller",
+      spriteBase: "roller",
       props,
     });
     this.direction = props.direction === -1 ? -1 : 1;
@@ -21,7 +21,7 @@ export class Roller extends Enemy {
   update(dt, level, player, bus) {
     if (this.dead) return;
     this.vx = this.direction * CONFIG.enemy.rollerSpeed;
-    const next = moveAabb(this, this.vx * dt, CONFIG.physics.gravity * dt * 0.1, level);
+    const next = moveAabb(this, this.vx * dt, CONFIG.physics.gravity * dt * CONFIG.enemy.rollerGravityFactor, level);
     this.x = next.x;
     this.y = next.y;
     this.vy = next.vy;
@@ -29,26 +29,6 @@ export class Roller extends Enemy {
     if (this.x <= this.startX - this.range / 2 || this.x >= this.startX + this.range / 2) {
       this.direction *= -1;
     }
-
-    if (this.overlapsPlayer(player)) {
-      if (player.mode === "orb" && Math.hypot(player.vx, player.vy) >= CONFIG.orb.attackSpeedThreshold) {
-        this.defeat(bus, player);
-      } else if (player.mode === "biped") {
-        bus.emit("player:died", { cause: "enemy", respawned: false, enemy: this });
-      }
-    }
-  }
-
-  render(ctx) {
-    const sprite = Sprites.get(this.dead ? "roller_dead" : "roller_active");
-    if (sprite) {
-      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
-      return;
-    }
-    super.render(ctx);
-    ctx.fillStyle = this.dead ? "#9bab96" : "#ffb36b";
-    ctx.beginPath();
-    ctx.arc(this.x + this.width / 2, this.y + this.height / 2, 3, 0, Math.PI * 2);
-    ctx.fill();
+    this.resolvePlayerContact(player, bus);
   }
 }

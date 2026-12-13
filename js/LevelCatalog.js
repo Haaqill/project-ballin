@@ -1,4 +1,5 @@
 import { CONFIG } from "./settings.js";
+import { TEXT } from "./strings.js";
 
 const cache = new Map();
 
@@ -8,7 +9,7 @@ const cache = new Map();
  */
 export function loadLevelInfo(index) {
   const file = CONFIG.levels[index];
-  if (!file) return Promise.resolve({ index, name: "???", chips: 0, ok: false });
+  if (!file) return Promise.resolve({ index, name: TEXT.levelInfo.unknown, chips: 0, ok: false });
   if (!cache.has(file)) {
     const url = new URL(`./${file}`, import.meta.url);
     cache.set(

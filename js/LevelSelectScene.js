@@ -1,11 +1,11 @@
+import { CONFIG } from "./settings.js";
+import { PALETTE } from "./palette.js";
+import { TEXT } from "./strings.js";
 import { loadAllLevelInfo } from "./LevelCatalog.js";
+import { openScene } from "./scenes.js";
+import { PointerTracker, hit, fillBackground, drawHeading, drawRowBox, drawHint } from "./ui.js";
 
-const ROW_WIDTH = 300;
-const ROW_HEIGHT = 28;
-const ROW_GAP = 5;
-const FIRST_ROW_Y = 66;
-
-/** Level list with lock state and chips per level. Locked levels cannot be started. */
+// TLDR Scrollable level list with lock state and chips; locked levels cannot start.
 export class LevelSelectScene {
   constructor(game) {
     this.game = game;
@@ -14,21 +14,21 @@ export class LevelSelectScene {
     this.scroll = 0;
     this.levelInfo = [];
     this.denyTimer = 0;
-    this.lastMouse = { x: -1, y: -1 };
+    this.pointer = new PointerTracker();
     this.starting = false;
     this.keepSelectionVisible();
   }
 
   get count() {
-    return this.game.config.levels.length;
+    return CONFIG.levels.length;
   }
 
   get visible() {
-    return Math.min(this.count, this.game.config.menu.visibleLevels);
+    return Math.min(this.count, CONFIG.menu.visibleLevels);
   }
 
   enter() {
-    this.game.input.setBindings(this.game.config.input.keys);
+    this.game.input.setBindings(CONFIG.input.keys);
     loadAllLevelInfo().then((info) => {
       this.levelInfo = info;
     });
@@ -41,19 +41,18 @@ export class LevelSelectScene {
   }
 
   rowRect(slot) {
-    const { width } = this.game.config.display;
+    const l = CONFIG.ui.levelSelect;
     return {
-      x: (width - ROW_WIDTH) / 2,
-      y: FIRST_ROW_Y + slot * (ROW_HEIGHT + ROW_GAP),
-      width: ROW_WIDTH,
-      height: ROW_HEIGHT,
+      x: (CONFIG.display.width - l.rowWidth) / 2,
+      y: l.firstRowY + slot * (l.rowHeight + l.rowGap),
+      width: l.rowWidth,
+      height: l.rowHeight,
     };
   }
 
   rowAt(x, y) {
     for (let slot = 0; slot < this.visible; slot += 1) {
-      const r = this.rowRect(slot);
-      if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height) return this.scroll + slot;
+      if (hit(this.rowRect(slot), x, y)) return this.scroll + slot;
     }
     return -1;
   }
@@ -69,102 +68,81 @@ export class LevelSelectScene {
     if (input.wasPressed("menuDown")) this.selected = (this.selected + 1) % this.count;
 
     const mouse = input.mouse;
-    if (mouse.x !== this.lastMouse.x || mouse.y !== this.lastMouse.y) {
-      this.lastMouse = { x: mouse.x, y: mouse.y };
+    if (this.pointer.moved(mouse)) {
       const hovered = this.rowAt(mouse.x, mouse.y);
       if (hovered >= 0) this.selected = hovered;
     }
     this.keepSelectionVisible();
 
     if (input.wasPressed("back")) {
-      this.goBack();
+      openScene(this.game, "menu");
       return;
     }
-    let activate = input.wasPressed("confirm");
-    if (mouse.pressed && this.rowAt(mouse.x, mouse.y) === this.selected) activate = true;
-    if (activate) this.startSelected();
-  }
-
-  goBack() {
-    import("./MenuScene.js").then(({ MenuScene }) => {
-      this.game.setScene(new MenuScene(this.game));
-    });
+    const clicked = mouse.pressed && this.rowAt(mouse.x, mouse.y) === this.selected;
+    if (input.wasPressed("confirm") || clicked) this.startSelected();
   }
 
   startSelected() {
     if (this.starting) return;
     if (!this.isUnlocked(this.selected)) {
-      this.denyTimer = 0.3;
+      this.denyTimer = CONFIG.ui.levelSelect.denyTime;
       return;
     }
     this.starting = true;
     this.game.audio?.unlock();
-    const index = this.selected;
-    import("./PlayScene.js").then(({ PlayScene }) => {
-      this.game.setScene(new PlayScene(this.game, index));
-    });
+    openScene(this.game, "play", this.selected);
+  }
+
+  // TLDR One row: number, name, and right-aligned status (locked/chips/done).
+  renderRow(ctx, slot) {
+    const l = CONFIG.ui.levelSelect;
+    const theme = CONFIG.theme.warehouse;
+    const save = this.game.save;
+    const index = this.scroll + slot;
+    const r = this.rowRect(slot);
+    const unlocked = this.isUnlocked(index);
+    const active = index === this.selected;
+    const info = this.levelInfo[index];
+    const textColor = !unlocked ? PALETTE.locked : active ? theme.playerAccent : theme.player;
+
+    drawRowBox(ctx, r, { active, denied: active && this.denyTimer > 0 });
+    ctx.textAlign = "left";
+    ctx.font = CONFIG.ui.fonts.item;
+    ctx.fillStyle = textColor;
+    ctx.fillText(String(index + 1).padStart(2, "0"), r.x + l.numberX, r.y + l.textY);
+    const name = unlocked ? (info?.name ?? TEXT.levelSelect.loadingName) : TEXT.levelSelect.lockedName;
+    ctx.fillText(name, r.x + l.nameX, r.y + l.textY);
+
+    ctx.textAlign = "right";
+    ctx.font = CONFIG.ui.fonts.hint;
+    const rightX = r.x + r.width - l.rightPad;
+    if (!unlocked) {
+      ctx.fillStyle = PALETTE.locked;
+      ctx.fillText(TEXT.levelSelect.locked, rightX, r.y + l.rightTextY);
+      return;
+    }
+    const total = info?.chips ?? 0;
+    const got = save?.chipsFor(index) ?? 0;
+    const done = save?.isCompleted(index);
+    ctx.fillStyle = done ? PALETTE.green : theme.guide;
+    ctx.fillText(done ? TEXT.levelSelect.chipsDone(got, total) : TEXT.levelSelect.chips(got, total), rightX, r.y + l.rightTextY);
   }
 
   render(ctx) {
-    const { width, height } = this.game.config.display;
-    const theme = this.game.config.theme.warehouse;
-    const gradient = ctx.createLinearGradient(0, 0, 0, height);
-    gradient.addColorStop(0, theme.backgroundTop);
-    gradient.addColorStop(1, theme.backgroundBottom);
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, width, height);
+    const { width } = CONFIG.display;
+    const l = CONFIG.ui.levelSelect;
+    fillBackground(ctx);
+    drawHeading(ctx, TEXT.levelSelect.title, l.titleY, l.titleRuleY, l.titleRuleHalfW);
+    for (let slot = 0; slot < this.visible; slot += 1) this.renderRow(ctx, slot);
 
     ctx.textAlign = "center";
-    ctx.fillStyle = theme.player;
-    ctx.font = "bold 20px monospace";
-    ctx.fillText("LEVEL SELECT", width / 2, 40);
-    ctx.fillStyle = theme.playerAccent;
-    ctx.fillRect(width / 2 - 56, 46, 112, 2);
-
-    const save = this.game.save;
-    for (let slot = 0; slot < this.visible; slot += 1) {
-      const index = this.scroll + slot;
-      const r = this.rowRect(slot);
-      const unlocked = this.isUnlocked(index);
-      const active = index === this.selected;
-      const denied = active && this.denyTimer > 0;
-      const info = this.levelInfo[index];
-
-      ctx.fillStyle = denied ? "rgba(255, 123, 114, 0.28)" : active ? "rgba(255, 157, 66, 0.18)" : "rgba(255, 255, 255, 0.04)";
-      ctx.fillRect(r.x, r.y, r.width, r.height);
-      if (active) {
-        ctx.strokeStyle = denied ? "#ff7b72" : theme.playerAccent;
-        ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
-      }
-
-      ctx.textAlign = "left";
-      ctx.font = "bold 12px monospace";
-      ctx.fillStyle = !unlocked ? "#5d6870" : active ? theme.playerAccent : theme.player;
-      ctx.fillText(String(index + 1).padStart(2, "0"), r.x + 10, r.y + 18);
-      ctx.fillStyle = unlocked ? (active ? theme.playerAccent : theme.player) : "#5d6870";
-      ctx.fillText(unlocked ? (info?.name ?? "...") : "???", r.x + 38, r.y + 18);
-
-      ctx.textAlign = "right";
-      ctx.font = "10px monospace";
-      if (!unlocked) {
-        ctx.fillStyle = "#5d6870";
-        ctx.fillText("LOCKED", r.x + r.width - 10, r.y + 17);
-      } else {
-        const total = info?.chips ?? 0;
-        const got = save?.chipsFor(index) ?? 0;
-        ctx.fillStyle = save?.isCompleted(index) ? "#72d48f" : theme.guide;
-        ctx.fillText(save?.isCompleted(index) ? `DONE  CHIPS ${got}/${total}` : `CHIPS ${got}/${total}`, r.x + r.width - 10, r.y + 17);
-      }
-    }
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = theme.guide;
-    ctx.font = "9px monospace";
-    if (this.scroll > 0) ctx.fillText("^", width / 2, FIRST_ROW_Y - 6);
+    ctx.fillStyle = CONFIG.theme.warehouse.guide;
+    ctx.font = CONFIG.ui.fonts.small;
+    if (this.scroll > 0) ctx.fillText(TEXT.levelSelect.scrollUp, width / 2, l.firstRowY - l.arrowUpLift);
     if (this.scroll + this.visible < this.count) {
-      ctx.fillText("v", width / 2, FIRST_ROW_Y + this.visible * (ROW_HEIGHT + ROW_GAP) + 4);
+      ctx.fillText(TEXT.levelSelect.scrollDown, width / 2, l.firstRowY + this.visible * (l.rowHeight + l.rowGap) + l.arrowDownDrop);
     }
-    ctx.fillText("W/S or arrows: select   Enter / Space / click: play   Esc: back", width / 2, height - 10);
+    drawHint(ctx, TEXT.levelSelect.hint, l.hintBottom);
   }
 
   exit() {}

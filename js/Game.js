@@ -57,7 +57,7 @@ export class Game {
       }
       this.accumulator -= this.fixedStep;
       updateCount += 1;
-      if (updateCount >= 12) {
+      if (updateCount >= this.config.loop.maxUpdatesPerFrame) {
         this.accumulator = 0;
         break;
       }

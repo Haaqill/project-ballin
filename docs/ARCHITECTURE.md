@@ -325,3 +325,19 @@ Tidak sesuai atau belum ada dibanding `SPEC.md`:
 - Level 3 terbukti **bisa diselesaikan** oleh skrip (urutan lengkap sampai Goal, termasuk ketiga chip). Itu belum membuktikan level itu **enak dan adil** bagi manusia, terutama bidikan ke tombol hantaman (jendela sudut sekitar 12°) dan lompatan jurang 4 tile.
 - Kenyamanan game feel dan kelayakan Level 01 dari awal sampai akhir oleh manusia belum diverifikasi; celah 6 tile (96 px) di Level 01 hampir sama dengan jarak lompat datar default Biped (≈95 px); lebar badan 12 px memberi sedikit margin, tetapi perlu dites manual.
 - Bagian "Orb" di atas diwarisi dari dokumen sebelumnya dan dicocokkan dengan nilai di `settings.js`; algoritma tabrakan diuji oleh `tests/physics.test.mjs`, tetapi belum dibaca baris demi baris ulang.
+
+
+## 11. Modul hasil refactor (ringkas)
+
+| Modul | Tugas |
+|---|---|
+| `palette.js` | Semua warna. Tidak ada hex/rgba di file lain. |
+| `strings.js` | Semua teks pemain (`TEXT`). |
+| `settings.js` | `CONFIG`: angka tuning, layout UI (`ui`), preset efek (`fx`), tampilan play (`playView`), kontak fisika (`contact`), debug, audio. |
+| `geometry.js`, `draw.js` | Helper tumpang-tindih dan gambar sprite/fallback. |
+| `spriteDefs.js`, `Sprites.js` | Tabel sprite deklaratif dan cache. |
+| `Enemy.js` | Basis musuh: `resolvePlayerContact`, `spriteBase`. |
+| `EntityUpdater.js` | Tabel `UPDATERS` per tipe entity (tambah tipe = tambah satu entri). |
+| `PlayScene.js` | Orkestrator; dibantu `PlayEffects`, `TileHazards`, `OrbAim`, `PlayRenderer`, `PlayerView`. |
+| `scenes.js`, `ui.js` | Navigasi scene lazy dan helper menu bersama. |
+| `audioDefs.js`, `Audio.js` | Resep suara sebagai data dan mesin WebAudio. |

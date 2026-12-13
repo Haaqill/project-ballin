@@ -1,3 +1,5 @@
+import { CONFIG } from "./settings.js";
+import { TEXT } from "./strings.js";
 import { TuningModel, formatValue } from "./TuningModel.js";
 
 /**
@@ -48,14 +50,14 @@ export class TuningPanel {
 
   build() {
     const root = this.el("aside", "tuning-panel");
-    root.setAttribute("aria-label", "Panel tuning");
+    root.setAttribute("aria-label", TEXT.tuning.ariaLabel);
     root.hidden = true;
 
     const header = this.el("div", "tuning-header");
-    header.append(this.el("strong", "", "TUNING (F6)"));
-    const close = this.el("button", "tuning-button", "×");
+    header.append(this.el("strong", "", TEXT.tuning.title));
+    const close = this.el("button", "tuning-button", TEXT.tuning.close);
     close.type = "button";
-    close.title = "Tutup";
+    close.title = TEXT.tuning.closeTitle;
     close.addEventListener("click", () => this.hide());
     header.append(close);
     root.append(header);
@@ -72,15 +74,15 @@ export class TuningPanel {
     root.append(this.derivedBox, this.warningBox);
 
     const actions = this.el("div", "tuning-actions");
-    const copy = this.el("button", "tuning-button", "Salin nilai");
+    const copy = this.el("button", "tuning-button", TEXT.tuning.copy);
     copy.type = "button";
     copy.addEventListener("click", () => this.copy());
-    const reset = this.el("button", "tuning-button", "Reset semua");
+    const reset = this.el("button", "tuning-button", TEXT.tuning.resetAll);
     reset.type = "button";
     reset.addEventListener("click", () => {
       this.model.resetAll();
       this.refresh();
-      this.setStatus("Semua nilai dikembalikan ke default.");
+      this.setStatus(TEXT.tuning.resetDone);
     });
     actions.append(copy, reset);
     root.append(actions);
@@ -111,9 +113,9 @@ export class TuningPanel {
     slider.addEventListener("change", () => slider.blur());
 
     const value = this.el("span", "tuning-value");
-    const undo = this.el("button", "tuning-undo", "↺");
+    const undo = this.el("button", "tuning-undo", TEXT.tuning.undo);
     undo.type = "button";
-    undo.title = "Kembalikan ke default";
+    undo.title = TEXT.tuning.undoTitle;
     undo.addEventListener("click", () => {
       this.model.reset(item.path);
       this.refresh();
@@ -139,7 +141,7 @@ export class TuningPanel {
     }
     this.warningBox.textContent = "";
     for (const text of this.model.warnings()) {
-      this.warningBox.append(this.el("div", "", `⚠ ${text}`));
+      this.warningBox.append(this.el("div", "", TEXT.tuning.warning(text)));
     }
   }
 
@@ -149,14 +151,14 @@ export class TuningPanel {
     clearTimeout(this.statusTimer);
     this.statusTimer = setTimeout(() => {
       this.statusBox.textContent = "";
-    }, 2500);
+    }, CONFIG.tuning.statusMs);
   }
 
   async copy() {
     const text = this.model.toSnippet();
     try {
       await globalThis.navigator.clipboard.writeText(text);
-      this.setStatus("Nilai disalin ke clipboard.");
+      this.setStatus(TEXT.tuning.copied);
       return;
     } catch {
       // Clipboard API needs a secure context (localhost counts); fall back below.
@@ -171,13 +173,13 @@ export class TuningPanel {
       const ok = this.document.execCommand("copy");
       area.remove();
       if (ok) {
-        this.setStatus("Nilai disalin ke clipboard.");
+        this.setStatus(TEXT.tuning.copied);
         return;
       }
     } catch {
       // fall through to the console
     }
     console.log(text);
-    this.setStatus("Gagal menyalin; nilai dicetak di konsol.");
+    this.setStatus(TEXT.tuning.copyFailed);
   }
 }

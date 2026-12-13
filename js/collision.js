@@ -1,12 +1,17 @@
 import { CONFIG } from "./settings.js";
+import { aabbOverlap, circleHitsRect } from "./geometry.js";
 
-export function overlapsAabb(a, b) {
-  return (
-    a.x < b.x + b.width &&
-    a.x + a.width > b.x &&
-    a.y < b.y + b.height &&
-    a.y + a.height > b.y
-  );
+export { aabbOverlap as overlapsAabb };
+
+const tileBox = (tx, ty, size) => ({ x: tx * size, y: ty * size, width: size, height: size });
+
+// TLDR Record which side a contact normal touched (n.y<-t ground, n.y>t ceiling, n.x<-t wallRight, n.x>t wallLeft).
+function flagContact(result, nx, ny) {
+  const t = CONFIG.contact.normalThreshold;
+  if (ny < -t) result.ground = true;
+  if (ny > t) result.ceiling = true;
+  if (nx < -t) result.wallRight = true;
+  if (nx > t) result.wallLeft = true;
 }
 
 export function aabbTileBounds(entity) {
@@ -24,11 +29,7 @@ export function isSolidTile(level, tx, ty) {
 }
 
 export function circleOverlapsAabb(circle, box) {
-  const closestX = Math.max(box.x, Math.min(circle.x, box.x + box.width));
-  const closestY = Math.max(box.y, Math.min(circle.y, box.y + box.height));
-  const dx = circle.x - closestX;
-  const dy = circle.y - closestY;
-  return (dx * dx + dy * dy) <= circle.radius * circle.radius;
+  return circleHitsRect(circle.x, circle.y, circle.radius, box);
 }
 
 function computeFallbackNormal(cx, cy, vx, vy, box) {
@@ -65,12 +66,7 @@ function findOverlappingTileContacts(cx, cy, radius, vx, vy, level, filterIntern
   for (let ty = minTy; ty <= maxTy; ty += 1) {
     for (let tx = minTx; tx <= maxTx; tx += 1) {
       if (!isSolidTile(level, tx, ty)) continue;
-      const box = {
-        x: tx * tileSize,
-        y: ty * tileSize,
-        width: tileSize,
-        height: tileSize,
-      };
+      const box = tileBox(tx, ty, tileSize);
       const closestX = Math.max(box.x, Math.min(cx, box.x + box.width));
       const closestY = Math.max(box.y, Math.min(cy, box.y + box.height));
       let dx = cx - closestX;
@@ -117,14 +113,14 @@ function findOverlappingTileContacts(cx, cy, radius, vx, vy, level, filterIntern
 }
 
 export function isCircleGroundSupported(circle, level) {
-  const probeY = circle.y + 1;
+  const probeY = circle.y + CONFIG.contact.groundProbe;
   const tileSize = CONFIG.physics.tileSize;
   const minTx = Math.floor((circle.x - circle.radius) / tileSize);
   const maxTx = Math.floor((circle.x + circle.radius) / tileSize);
   const ty = Math.floor((probeY + circle.radius) / tileSize);
   for (let tx = minTx; tx <= maxTx; tx += 1) {
     if (!isSolidTile(level, tx, ty)) continue;
-    const box = { x: tx * tileSize, y: ty * tileSize, width: tileSize, height: tileSize };
+    const box = tileBox(tx, ty, tileSize);
     if (circleOverlapsAabb({ x: circle.x, y: probeY, radius: circle.radius }, box)) {
       return true;
     }
@@ -203,10 +199,7 @@ export function resolveCircleVsSolidTiles(circle, level) {
     result.lastNormal = { x: deepest.nx, y: deepest.ny };
     contactMap.set(`${deepest.tx},${deepest.ty}`, { tx: deepest.tx, ty: deepest.ty });
 
-    if (deepest.ny < -0.5) result.ground = true;
-    if (deepest.ny > 0.5) result.ceiling = true;
-    if (deepest.nx < -0.5) result.wallRight = true;
-    if (deepest.nx > 0.5) result.wallLeft = true;
+    flagContact(result, deepest.nx, deepest.ny);
   }
 
   // Emergency correction if any solid overlap remains after all iterations.
@@ -231,10 +224,7 @@ export function resolveCircleVsSolidTiles(circle, level) {
     result.lastNormal = { x: best.nx, y: best.ny };
     contactMap.set(`${best.tx},${best.ty}`, { tx: best.tx, ty: best.ty });
     result.emergencyCorrection = true;
-    if (best.ny < -0.5) result.ground = true;
-    if (best.ny > 0.5) result.ceiling = true;
-    if (best.nx < -0.5) result.wallRight = true;
-    if (best.nx > 0.5) result.wallLeft = true;
+    flagContact(result, best.nx, best.ny);
   }
 
   result.contactTiles = Array.from(contactMap.values());

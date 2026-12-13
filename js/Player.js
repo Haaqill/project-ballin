@@ -1,8 +1,8 @@
 import { CONFIG } from "./settings.js";
 import { Entity } from "./Entity.js";
 import { stepBiped, stepOrb, computeLaunchVelocity } from "./step.js";
-import { isSolidTile } from "./collision.js";
-import { Sprites } from "./Sprites.js";
+import { isSolidTile, aabbTileBounds } from "./collision.js";
+import { renderPlayer } from "./PlayerView.js";
 
 export class Player extends Entity {
   constructor({ x, y, bus = null }) {
@@ -68,7 +68,7 @@ export class Player extends Entity {
       jumpPressed: input.wasPressed("jump"),
       jumpReleased: input.wasReleased("jump"),
     }, dt, level);
-    if (!wasGround && next.ground && prevVy > 40) {
+    if (!wasGround && next.ground && prevVy > CONFIG.contact.landingVelocity) {
       this.justLanded = true;
     }
     if (wasGround && !next.ground && next.vy < 0) {
@@ -108,9 +108,8 @@ export class Player extends Entity {
       this.resting = false;
       this.restCounter = 0;
       this.transformDelay = CONFIG.orb.transformDelay;
+      this.cancelAim();
       this.isAiming = !this.ground;
-      this.aimAnchor = null;
-      this.aimMouse = null;
       this.bus?.emit("mode:changed", { mode: "orb", airShot: this.isAiming });
       return;
     }
@@ -152,9 +151,7 @@ export class Player extends Entity {
 
     this.mode = "biped";
     this.state = "idle";
-    this.isAiming = false;
-    this.aimAnchor = null;
-    this.aimMouse = null;
+    this.cancelAim();
     this.resting = false;
     this.restCounter = 0;
     this.x = chosenX;
@@ -172,12 +169,9 @@ export class Player extends Entity {
     this.bus?.emit("mode:changed", { mode: "biped" });
   }
 
+  // TLDR True when no solid tile overlaps the standing box.
   hasStandingRoom(level, box) {
-    const tileSize = CONFIG.physics.tileSize;
-    const left = Math.floor(box.x / tileSize);
-    const right = Math.floor((box.x + box.width - CONFIG.physics.epsilon) / tileSize);
-    const top = Math.floor(box.y / tileSize);
-    const bottom = Math.floor((box.y + box.height - CONFIG.physics.epsilon) / tileSize);
+    const { left, right, top, bottom } = aabbTileBounds(box);
     for (let ty = top; ty <= bottom; ty += 1) {
       for (let tx = left; tx <= right; tx += 1) {
         if (isSolidTile(level, tx, ty)) return false;
@@ -296,6 +290,24 @@ export class Player extends Entity {
     bus.emit("player:died", { cause: "fall", respawned: true });
   }
 
+  // TLDR Reset to biped standing at a PlayerStart entity.
+  resetToStart(start) {
+    this.mode = "biped";
+    this.state = "idle";
+    this.width = CONFIG.biped.width;
+    this.height = CONFIG.biped.height;
+    this.x = start.x;
+    this.y = start.y - this.height;
+    this.prevX = this.x;
+    this.prevY = this.y;
+    this.vx = 0;
+    this.vy = 0;
+    this.ground = false;
+    this.resting = false;
+    this.restCounter = 0;
+    this.cancelAim();
+  }
+
   applyCheckpoint(checkpoint) {
     if (!checkpoint) return;
     if (checkpoint.mode === "orb") {
@@ -322,67 +334,10 @@ export class Player extends Entity {
     this.ground = false;
     this.resting = false;
     this.restCounter = 0;
-    this.isAiming = false;
-    this.aimAnchor = null;
-    this.aimMouse = null;
+    this.cancelAim();
   }
 
   render(ctx, alpha = 1) {
-    const drawX = this.prevX + (this.x - this.prevX) * alpha;
-    const drawY = this.prevY + (this.y - this.prevY) * alpha;
-    if (this.mode === "orb") {
-      const cx = drawX + this.radius;
-      const cy = drawY + this.radius;
-      const speed = Math.hypot(this.vx, this.vy);
-      const charged = speed >= CONFIG.orb.attackSpeedThreshold;
-      const sprite = Sprites.get(charged ? "orb_charged" : "orb_normal");
-      if (sprite) {
-        ctx.save();
-        if (charged) {
-          ctx.shadowBlur = 10;
-          ctx.shadowColor = CONFIG.theme.warehouse.playerAccent;
-        }
-        ctx.drawImage(sprite, Math.round(drawX), Math.round(drawY));
-        ctx.restore();
-      } else {
-        ctx.save();
-        ctx.shadowBlur = charged ? 12 : 0;
-        ctx.shadowColor = CONFIG.theme.warehouse.playerAccent;
-        ctx.fillStyle = charged
-          ? CONFIG.theme.warehouse.playerAccent
-          : CONFIG.theme.warehouse.player;
-        ctx.beginPath();
-        ctx.arc(Math.round(cx), Math.round(cy), this.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      if (this.transformFeedbackTimer > 0) {
-        ctx.strokeStyle = "#ff7b72";
-        ctx.strokeRect(
-          Math.round(cx - 10),
-          Math.round(cy - 10),
-          20,
-          20,
-        );
-      }
-      return;
-    }
-    const frame = Math.floor(this.animTimer * 10) % 4;
-    const spriteName = this.state === "run"
-      ? "biped_run"
-      : this.state === "jump"
-        ? "biped_jump"
-        : this.state === "fall"
-          ? "biped_fall"
-          : "biped_idle";
-    const sprite = Sprites.get(spriteName, frame);
-    if (sprite) {
-      ctx.drawImage(sprite, Math.round(drawX), Math.round(drawY));
-      return;
-    }
-    ctx.fillStyle = CONFIG.theme.warehouse.player;
-    ctx.fillRect(Math.round(drawX), Math.round(drawY), this.width, this.height);
-    ctx.fillStyle = CONFIG.theme.warehouse.playerAccent;
-    ctx.fillRect(Math.round(drawX), Math.round(drawY), this.width, 3);
+    renderPlayer(ctx, this, alpha);
   }
 }

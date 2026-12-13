@@ -1,13 +1,9 @@
+import { CONFIG } from "./settings.js";
+import { PALETTE } from "./palette.js";
+import { TEXT } from "./strings.js";
 import { CREDITS } from "./credits.js";
-
-const CARD_WIDTH = 130;
-const CARD_GAP = 20;
-const CARD_TOP = 54;
-const CARD_HEIGHT = 168;
-const PHOTO_W = 84;
-const PHOTO_H = 108;
-const BUTTON_Y = 234;
-const BUTTON_H = 18;
+import { openScene } from "./scenes.js";
+import { PointerTracker, hit, fillBackground, drawHeading, drawRowBox, drawHint } from "./ui.js";
 
 /**
  * Largest source rectangle with the destination's aspect ratio, centred in the image
@@ -46,19 +42,19 @@ function loadPhoto(src) {
   return entry;
 }
 
-/** Credits: name, photo and NIM for each person, paged when there are many. */
+// TLDR Credits: name, photo and NIM per person, paged when many.
 export class CreditsScene {
   constructor(game, people = CREDITS) {
     this.game = game;
     this.people = people;
     this.page = 0;
     this.photos = [];
-    this.lastMouse = { x: -1, y: -1 };
+    this.pointer = new PointerTracker();
     this.hover = null;
   }
 
   get perPage() {
-    return Math.max(1, this.game.config.credits.perPage);
+    return Math.max(1, CONFIG.credits.perPage);
   }
 
   get pageCount() {
@@ -66,23 +62,28 @@ export class CreditsScene {
   }
 
   enter() {
-    this.game.input.setBindings(this.game.config.input.keys);
+    this.game.input.setBindings(CONFIG.input.keys);
     this.photos = this.people.map((person) => loadPhoto(person.photo));
   }
 
   backRect() {
-    const { width } = this.game.config.display;
-    return { x: (width - 90) / 2, y: BUTTON_Y, width: 90, height: BUTTON_H };
+    const c = CONFIG.ui.credits;
+    return { x: (CONFIG.display.width - c.backWidth) / 2, y: c.buttonY, width: c.backWidth, height: c.buttonHeight };
   }
 
   arrowRect(side) {
+    const c = CONFIG.ui.credits;
     const back = this.backRect();
-    const x = side < 0 ? back.x - 36 : back.x + back.width + 10;
-    return { x, y: BUTTON_Y, width: 26, height: BUTTON_H };
+    const x = side < 0 ? back.x - c.arrowLeftGap : back.x + back.width + c.arrowRightGap;
+    return { x, y: c.buttonY, width: c.arrowWidth, height: c.buttonHeight };
   }
 
-  hit(rect, x, y) {
-    return x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
+  // TLDR Which button is under the mouse: "back" | "prev" | "next" | null.
+  buttonAt(x, y) {
+    if (hit(this.backRect(), x, y)) return "back";
+    if (this.pageCount > 1 && hit(this.arrowRect(-1), x, y)) return "prev";
+    if (this.pageCount > 1 && hit(this.arrowRect(1), x, y)) return "next";
+    return null;
   }
 
   changePage(step) {
@@ -93,28 +94,19 @@ export class CreditsScene {
   update() {
     const input = this.game.input;
     const mouse = input.mouse;
-    if (mouse.x !== this.lastMouse.x || mouse.y !== this.lastMouse.y) {
-      this.lastMouse = { x: mouse.x, y: mouse.y };
-      this.hover = null;
-      if (this.hit(this.backRect(), mouse.x, mouse.y)) this.hover = "back";
-      else if (this.pageCount > 1 && this.hit(this.arrowRect(-1), mouse.x, mouse.y)) this.hover = "prev";
-      else if (this.pageCount > 1 && this.hit(this.arrowRect(1), mouse.x, mouse.y)) this.hover = "next";
-    }
+    if (this.pointer.moved(mouse)) this.hover = this.buttonAt(mouse.x, mouse.y);
 
     if (input.wasPressed("left")) this.changePage(-1);
     if (input.wasPressed("right")) this.changePage(1);
 
     let goBack = input.wasPressed("back") || input.wasPressed("confirm");
     if (mouse.pressed) {
-      if (this.hit(this.backRect(), mouse.x, mouse.y)) goBack = true;
-      else if (this.pageCount > 1 && this.hit(this.arrowRect(-1), mouse.x, mouse.y)) this.changePage(-1);
-      else if (this.pageCount > 1 && this.hit(this.arrowRect(1), mouse.x, mouse.y)) this.changePage(1);
+      const button = this.buttonAt(mouse.x, mouse.y);
+      if (button === "back") goBack = true;
+      else if (button === "prev") this.changePage(-1);
+      else if (button === "next") this.changePage(1);
     }
-    if (goBack) {
-      import("./MenuScene.js").then(({ MenuScene }) => {
-        this.game.setScene(new MenuScene(this.game));
-      });
-    }
+    if (goBack) openScene(this.game, "menu");
   }
 
   visiblePeople() {
@@ -123,9 +115,14 @@ export class CreditsScene {
   }
 
   cardRect(slot, count) {
-    const { width } = this.game.config.display;
-    const total = count * CARD_WIDTH + (count - 1) * CARD_GAP;
-    return { x: Math.round((width - total) / 2) + slot * (CARD_WIDTH + CARD_GAP), y: CARD_TOP, width: CARD_WIDTH, height: CARD_HEIGHT };
+    const c = CONFIG.ui.credits;
+    const total = count * c.cardWidth + (count - 1) * c.cardGap;
+    return {
+      x: Math.round((CONFIG.display.width - total) / 2) + slot * (c.cardWidth + c.cardGap),
+      y: c.cardTop,
+      width: c.cardWidth,
+      height: c.cardHeight,
+    };
   }
 
   drawFitted(ctx, text, x, y, maxWidth, startSize, minSize, weight = "bold") {
@@ -138,95 +135,87 @@ export class CreditsScene {
     ctx.fillText(text, x, y);
   }
 
-  drawPhoto(ctx, theme, rect, entry, person) {
-    const px = rect.x + (rect.width - PHOTO_W) / 2;
-    const py = rect.y + 10;
-    ctx.fillStyle = "#11171c";
-    ctx.fillRect(px, py, PHOTO_W, PHOTO_H);
+  // TLDR Placeholder shown while loading, when photo is null, or file is missing.
+  drawSilhouette(ctx, px, py, person) {
+    const c = CONFIG.ui.credits;
+    ctx.fillStyle = PALETTE.silhouette;
+    ctx.beginPath();
+    ctx.arc(px + c.photoWidth / 2, py + c.silhouetteHeadY, c.silhouetteHeadR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px + c.photoWidth / 2, py + c.photoHeight + c.silhouetteBodyDrop, c.silhouetteBodyR, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = CONFIG.theme.warehouse.guide;
+    ctx.textAlign = "center";
+    ctx.font = CONFIG.ui.fonts.initials;
+    const initials = (person.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+    ctx.fillText(initials, px + c.photoWidth / 2, py + c.photoHeight - c.initialsLift);
+  }
+
+  drawPhoto(ctx, rect, entry, person) {
+    const c = CONFIG.ui.credits;
+    const px = rect.x + (rect.width - c.photoWidth) / 2;
+    const py = rect.y + c.photoTop;
+    ctx.fillStyle = PALETTE.photoBg;
+    ctx.fillRect(px, py, c.photoWidth, c.photoHeight);
     if (entry?.ready && entry.image.naturalWidth > 0) {
-      const { sx, sy, sw, sh } = coverRect(entry.image.naturalWidth, entry.image.naturalHeight, PHOTO_W, PHOTO_H);
-      ctx.drawImage(entry.image, sx, sy, sw, sh, px, py, PHOTO_W, PHOTO_H);
+      const { sx, sy, sw, sh } = coverRect(entry.image.naturalWidth, entry.image.naturalHeight, c.photoWidth, c.photoHeight);
+      ctx.drawImage(entry.image, sx, sy, sw, sh, px, py, c.photoWidth, c.photoHeight);
     } else {
-      // Silhouette placeholder: shown while loading, when `photo` is null, or if the file is missing.
-      ctx.fillStyle = "#3a4650";
-      ctx.beginPath();
-      ctx.arc(px + PHOTO_W / 2, py + 40, 16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(px + PHOTO_W / 2, py + PHOTO_H + 6, 34, Math.PI, 0);
-      ctx.fill();
-      ctx.fillStyle = theme.guide;
-      ctx.textAlign = "center";
-      ctx.font = "bold 14px monospace";
-      const initials = (person.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-      ctx.fillText(initials, px + PHOTO_W / 2, py + PHOTO_H - 10);
+      this.drawSilhouette(ctx, px, py, person);
     }
-    ctx.strokeStyle = theme.playerAccent;
-    ctx.strokeRect(px - 0.5, py - 0.5, PHOTO_W + 1, PHOTO_H + 1);
+    ctx.strokeStyle = CONFIG.theme.warehouse.playerAccent;
+    ctx.strokeRect(px - 0.5, py - 0.5, c.photoWidth + 1, c.photoHeight + 1);
+  }
+
+  drawCard(ctx, { person, index }, rect) {
+    const c = CONFIG.ui.credits;
+    const theme = CONFIG.theme.warehouse;
+    const centerX = rect.x + rect.width / 2;
+    const maxW = rect.width - c.textPad;
+    ctx.fillStyle = PALETTE.cardIdle;
+    ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+    this.drawPhoto(ctx, rect, this.photos[index], person);
+    ctx.textAlign = "center";
+    ctx.fillStyle = theme.player;
+    this.drawFitted(ctx, person.name ?? "", centerX, rect.y + c.nameY, maxW, c.nameFontStart, c.nameFontMin);
+    ctx.fillStyle = theme.guide;
+    ctx.font = CONFIG.ui.fonts.small;
+    ctx.fillText(TEXT.credits.nimLabel, centerX, rect.y + c.nimLabelY);
+    ctx.fillStyle = theme.playerAccent;
+    this.drawFitted(ctx, String(person.id ?? ""), centerX, rect.y + c.nimY, maxW, c.nimFontStart, c.nimFontMin);
+  }
+
+  drawButton(ctx, rect, label, active) {
+    const theme = CONFIG.theme.warehouse;
+    drawRowBox(ctx, rect, { active, idleFill: PALETTE.cardIdle, idleStroke: PALETTE.steelBody });
+    ctx.fillStyle = active ? theme.playerAccent : theme.player;
+    ctx.textAlign = "center";
+    ctx.font = CONFIG.ui.fonts.button;
+    ctx.fillText(label, rect.x + rect.width / 2, rect.y + CONFIG.ui.credits.buttonTextY);
   }
 
   render(ctx) {
-    const { width, height } = this.game.config.display;
-    const theme = this.game.config.theme.warehouse;
-    const gradient = ctx.createLinearGradient(0, 0, 0, height);
-    gradient.addColorStop(0, theme.backgroundTop);
-    gradient.addColorStop(1, theme.backgroundBottom);
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = theme.player;
-    ctx.font = "bold 20px monospace";
-    ctx.fillText("CREDITS", width / 2, 34);
-    ctx.fillStyle = theme.playerAccent;
-    ctx.fillRect(width / 2 - 40, 40, 80, 2);
+    const { width } = CONFIG.display;
+    const c = CONFIG.ui.credits;
+    fillBackground(ctx);
+    drawHeading(ctx, TEXT.credits.title, c.titleY, c.titleRuleY, c.titleRuleHalfW);
     if (this.pageCount > 1) {
       ctx.textAlign = "right";
-      ctx.fillStyle = theme.guide;
-      ctx.font = "10px monospace";
-      ctx.fillText(`${this.page + 1}/${this.pageCount}`, width - 14, 30);
-      ctx.textAlign = "center";
+      ctx.fillStyle = CONFIG.theme.warehouse.guide;
+      ctx.font = CONFIG.ui.fonts.hint;
+      ctx.fillText(TEXT.credits.page(this.page + 1, this.pageCount), width - c.pageLabelRight, c.pageLabelY);
     }
 
     const visible = this.visiblePeople();
-    visible.forEach(({ person, index }, slot) => {
-      const rect = this.cardRect(slot, visible.length);
-      const centerX = rect.x + rect.width / 2;
-      ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
-      ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
-      this.drawPhoto(ctx, theme, rect, this.photos[index], person);
+    visible.forEach((entry, slot) => this.drawCard(ctx, entry, this.cardRect(slot, visible.length)));
 
-      ctx.textAlign = "center";
-      ctx.fillStyle = theme.player;
-      this.drawFitted(ctx, person.name ?? "", centerX, rect.y + 136, rect.width - 12, 12, 8);
-      ctx.fillStyle = theme.guide;
-      ctx.font = "9px monospace";
-      ctx.fillText("NIM", centerX, rect.y + 150);
-      ctx.fillStyle = theme.playerAccent;
-      this.drawFitted(ctx, String(person.id ?? ""), centerX, rect.y + 162, rect.width - 12, 11, 8);
-    });
-
-    const back = this.backRect();
-    const drawButton = (rect, label, active) => {
-      ctx.fillStyle = active ? "rgba(255, 157, 66, 0.18)" : "rgba(255, 255, 255, 0.05)";
-      ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
-      ctx.strokeStyle = active ? theme.playerAccent : "#4b565e";
-      ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.width - 1, rect.height - 1);
-      ctx.fillStyle = active ? theme.playerAccent : theme.player;
-      ctx.textAlign = "center";
-      ctx.font = "bold 11px monospace";
-      ctx.fillText(label, rect.x + rect.width / 2, rect.y + 13);
-    };
-    drawButton(back, "BACK", this.hover === "back");
+    this.drawButton(ctx, this.backRect(), TEXT.credits.back, this.hover === "back");
     if (this.pageCount > 1) {
-      drawButton(this.arrowRect(-1), "<", this.hover === "prev");
-      drawButton(this.arrowRect(1), ">", this.hover === "next");
+      this.drawButton(ctx, this.arrowRect(-1), TEXT.credits.prev, this.hover === "prev");
+      this.drawButton(ctx, this.arrowRect(1), TEXT.credits.next, this.hover === "next");
     }
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = theme.guide;
-    ctx.font = "9px monospace";
-    ctx.fillText(this.pageCount > 1 ? "A/D or arrows: page   Esc / Enter / click: back" : "Esc / Enter / click: back", width / 2, height - 6);
+    drawHint(ctx, this.pageCount > 1 ? TEXT.credits.hintPaged : TEXT.credits.hint, c.hintBottom);
   }
 
   exit() {}

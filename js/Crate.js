@@ -1,17 +1,13 @@
 import { CONFIG } from "./settings.js";
+import { PALETTE } from "./palette.js";
 import { Entity } from "./Entity.js";
 import { moveAabb } from "./collision.js";
-import { Sprites } from "./Sprites.js";
+import { blit, fillBox } from "./draw.js";
 
 export class Crate extends Entity {
-  constructor({ id, x, y, props = {} }) {
-    super({
-      x,
-      y: y - CONFIG.objects.crateSize,
-      width: CONFIG.objects.crateSize,
-      height: CONFIG.objects.crateSize,
-      tag: "crate",
-    });
+  constructor({ id, x, y }) {
+    const size = CONFIG.objects.crateSize;
+    super({ x, y: y - size, width: size, height: size, tag: "crate" });
     this.id = id;
     this.type = "Crate";
   }
@@ -25,19 +21,11 @@ export class Crate extends Entity {
   }
 
   push(direction, level) {
-    const next = moveAabb(this, direction * 24, 0, level);
-    this.x = next.x;
+    this.x = moveAabb(this, direction * CONFIG.objects.cratePushDistance, 0, level).x;
   }
 
   render(ctx) {
-    const sprite = Sprites.get("crate");
-    if (sprite) {
-      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
-      return;
-    }
-    ctx.fillStyle = "#a6784b";
-    ctx.fillRect(this.x, this.y, this.width, this.height);
-    ctx.strokeStyle = "#d8b58b";
-    ctx.strokeRect(this.x + 2, this.y + 2, this.width - 4, this.height - 4);
+    if (blit(ctx, "crate", this.x, this.y)) return;
+    fillBox(ctx, this, PALETTE.woodFallback);
   }
 }

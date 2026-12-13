@@ -1,48 +1,39 @@
 import { CONFIG } from "./settings.js";
+import { PALETTE } from "./palette.js";
 import { Entity } from "./Entity.js";
-import { Sprites } from "./Sprites.js";
+import { orbCenter } from "./geometry.js";
+import { blit } from "./draw.js";
 
 export class Bumper extends Entity {
   constructor({ id, x, y, props = {} }) {
-    super({
-      x: x - CONFIG.objects.bumperSize / 2,
-      y: y - CONFIG.objects.bumperSize / 2,
-      width: CONFIG.objects.bumperSize,
-      height: CONFIG.objects.bumperSize,
-      tag: "bumper",
-    });
+    const size = CONFIG.objects.bumperSize;
+    super({ x: x - size / 2, y: y - size / 2, width: size, height: size, tag: "bumper" });
     this.id = id;
     this.strength = props.strength ?? 1;
   }
 
+  // TLDR Reflect inbound orb velocity along the contact normal.
+  // v -= bounce * dot(v,n) * n * strength
   update(dt, player) {
     if (player.mode !== "orb") return;
-    const cx = player.x + player.radius;
-    const cy = player.y + player.radius;
-    const bx = this.x + this.width / 2;
-    const by = this.y + this.height / 2;
-    const dx = cx - bx;
-    const dy = cy - by;
+    const c = orbCenter(player);
+    const dx = c.x - (this.x + this.width / 2);
+    const dy = c.y - (this.y + this.height / 2);
     const distance = Math.hypot(dx, dy) || 1;
-    const radius = player.radius + this.width / 2;
-    if (distance < radius) {
-      const nx = dx / distance;
-      const ny = dy / distance;
-      const dot = player.vx * nx + player.vy * ny;
-      if (dot < 0) {
-        player.vx -= (1.8 * dot) * nx * this.strength;
-        player.vy -= (1.8 * dot) * ny * this.strength;
-      }
+    if (distance >= player.radius + this.width / 2) return;
+    const nx = dx / distance;
+    const ny = dy / distance;
+    const dot = player.vx * nx + player.vy * ny;
+    if (dot < 0) {
+      const k = CONFIG.objects.bumperBounce * dot * this.strength;
+      player.vx -= k * nx;
+      player.vy -= k * ny;
     }
   }
 
   render(ctx) {
-    const sprite = Sprites.get("bumper");
-    if (sprite) {
-      ctx.drawImage(sprite, Math.round(this.x), Math.round(this.y));
-      return;
-    }
-    ctx.fillStyle = "#ff9d42";
+    if (blit(ctx, "bumper", this.x, this.y)) return;
+    ctx.fillStyle = PALETTE.orange;
     ctx.beginPath();
     ctx.arc(this.x + this.width / 2, this.y + this.height / 2, this.width / 2, 0, Math.PI * 2);
     ctx.fill();
