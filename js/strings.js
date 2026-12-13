@@ -49,7 +49,8 @@ export const TEXT = Object.freeze({
     chipsDone: (got, total) => `DONE  CHIPS ${got}/${total}`,
     scrollUp: "^",
     scrollDown: "v",
-    hint: "W/S or arrows: select   Enter / Space / click: play   Esc: back",
+    hint: "W/S or arrows: select   Enter / Space / click: play   Esc: back   Del: reset",
+    resetConfirm: "Press Del again to erase all progress",
   }),
   credits: Object.freeze({
     title: "CREDITS",
@@ -64,6 +65,7 @@ export const TEXT = Object.freeze({
   pause: Object.freeze({
     title: "PAUSED",
     hint: "P / ESC: Resume  |  R: Restart  |  BACKSPACE: Main Menu",
+    volume: (percent) => `VOLUME ${percent}%   - / = to change`,
   }),
   gameOver: Object.freeze({
     won: "LEVEL COMPLETE",

@@ -133,7 +133,7 @@ export const VIEW_CONFIG = Object.freeze({
       pageLabelY: 30,
       hintBottom: 6,
     }),
-    pause: Object.freeze({ titleLift: 14, hintDrop: 12 }),
+    pause: Object.freeze({ titleLift: 14, hintDrop: 12, volumeDrop: 28 }),
     gameOver: Object.freeze({ titleLift: 20, chipsDrop: 4, hintDrop: 26 }),
   }),
   playerView: Object.freeze({

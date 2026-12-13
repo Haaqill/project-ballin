@@ -14,6 +14,7 @@ export class LevelSelectScene {
     this.scroll = 0;
     this.levelInfo = [];
     this.denyTimer = 0;
+    this.resetTimer = 0;
     this.pointer = new PointerTracker();
     this.starting = false;
     this.keepSelectionVisible();
@@ -63,7 +64,9 @@ export class LevelSelectScene {
 
   update(dt) {
     this.denyTimer = Math.max(0, this.denyTimer - dt);
+    this.resetTimer = Math.max(0, this.resetTimer - dt);
     const input = this.game.input;
+    if (input.wasPressed("resetSave")) this.requestReset();
     if (input.wasPressed("menuUp")) this.selected = (this.selected + this.count - 1) % this.count;
     if (input.wasPressed("menuDown")) this.selected = (this.selected + 1) % this.count;
 
@@ -80,6 +83,17 @@ export class LevelSelectScene {
     }
     const clicked = mouse.pressed && this.rowAt(mouse.x, mouse.y) === this.selected;
     if (input.wasPressed("confirm") || clicked) this.startSelected();
+  }
+
+  // TLDR First press arms, second press within the window erases progress.
+  requestReset() {
+    if (this.resetTimer <= 0) {
+      this.resetTimer = CONFIG.menu.resetConfirmTime;
+      return;
+    }
+    this.resetTimer = 0;
+    this.game.save?.reset();
+    this.selected = 0;
   }
 
   startSelected() {
@@ -142,7 +156,7 @@ export class LevelSelectScene {
     if (this.scroll + this.visible < this.count) {
       ctx.fillText(TEXT.levelSelect.scrollDown, width / 2, l.firstRowY + this.visible * (l.rowHeight + l.rowGap) + l.arrowDownDrop);
     }
-    drawHint(ctx, TEXT.levelSelect.hint, l.hintBottom);
+    drawHint(ctx, this.resetTimer > 0 ? TEXT.levelSelect.resetConfirm : TEXT.levelSelect.hint, l.hintBottom);
   }
 
   exit() {}

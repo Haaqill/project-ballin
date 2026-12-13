@@ -157,6 +157,8 @@ export const CONFIG = Object.freeze({
     toneDefaults: Object.freeze({ freq: 440, endFreq: null, duration: 0.1, type: "square", gain: 0.2, delay: 0 }),
     noiseDefaults: Object.freeze({ duration: 0.12, gain: 0.18 }),
     masterVolume: 0.35,
+    volumeStep: 0.1,
+    volumeKey: "unitb.volume.v1",
     muted: false,
   }),
   input: Object.freeze({
@@ -170,6 +172,9 @@ export const CONFIG = Object.freeze({
       cancel: ["Escape"],
       pause: ["KeyP", "Escape"],
       mute: ["KeyM"],
+      volumeDown: ["Minus", "NumpadSubtract"],
+      volumeUp: ["Equal", "NumpadAdd"],
+      resetSave: ["Delete", "Backspace"],
       debug: ["F1"],
       debugHitboxes: ["F2"],
       debugGodMode: ["F3"],
@@ -189,6 +194,7 @@ export const CONFIG = Object.freeze({
     unlockAllLevels: false,
     saveKey: "unitb.save.v1",
     visibleLevels: 5,
+    resetConfirmTime: 3,
   }),
   credits: Object.freeze({
     // TLDR People per credits page; extra people paginate.

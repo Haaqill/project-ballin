@@ -11,7 +11,7 @@ import { Sprites } from "./Sprites.js";
 import { Audio } from "./Audio.js";
 import { MenuScene } from "./MenuScene.js";
 import { TuningPanel } from "./TuningPanel.js";
-import { SaveData } from "./SaveData.js";
+import { SaveData, defaultStorage } from "./SaveData.js";
 
 const canvas = document.querySelector("#game");
 const context = canvas.getContext("2d", { alpha: false });
@@ -24,7 +24,7 @@ const rng = new Rng();
 const time = new Time();
 const camera = new Camera(CONFIG.display.width, CONFIG.display.height);
 const renderer = new Renderer(context, canvas, CONFIG);
-const audio = new Audio(bus);
+const audio = new Audio(bus, defaultStorage());
 
 const unlockAudio = () => audio.unlock();
 document.addEventListener("keydown", unlockAudio, { once: true });
@@ -50,6 +50,13 @@ document.addEventListener("keydown", (event) => {
   if (!event.repeat && CONFIG.input.keys.tuning.includes(event.code)) {
     tuningPanel.toggle();
   }
+});
+
+// TLDR Volume keys work in every scene.
+document.addEventListener("keydown", (event) => {
+  const { volumeDown, volumeUp } = CONFIG.input.keys;
+  if (volumeDown.includes(event.code)) audio.stepVolume(-1);
+  if (volumeUp.includes(event.code)) audio.stepVolume(1);
 });
 
 game.setScene(new MenuScene(game));

@@ -43,3 +43,25 @@ test("a key press reaches exactly one update per frame", () => {
   game.frame(1000 / 60);
   assert.deepEqual(seen.slice(0, 2), [true, false]);
 });
+
+import { Audio } from "../js/Audio.js";
+import { LevelSelectScene } from "../js/LevelSelectScene.js";
+import { SaveData } from "../js/SaveData.js";
+
+const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+
+test("volume steps and survives reload", () => {
+  const storage = memory();
+  new Audio(null, storage).stepVolume(1);
+  assert.ok(Math.abs(new Audio(null, storage).volume - 0.45) < 1e-9);
+});
+
+test("reset save needs two presses", () => {
+  const save = new SaveData(memory());
+  save.completeLevel(0);
+  const scene = new LevelSelectScene({ save, config: CONFIG });
+  scene.requestReset();
+  assert.ok(save.hasProgress());
+  scene.requestReset();
+  assert.equal(save.hasProgress(), false);
+});

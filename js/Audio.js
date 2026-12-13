@@ -3,15 +3,35 @@ import { SOUNDS, EVENT_SOUNDS } from "./audioDefs.js";
 
 // TLDR Procedural WebAudio engine: plays recipes from audioDefs.js, mute/volume, unlock on gesture.
 export class Audio {
-  constructor(bus = null) {
+  constructor(bus = null, storage = null) {
     this.bus = bus;
+    this.storage = storage;
     this.ctx = null;
     this.masterGain = null;
-    this.volume = CONFIG.audio.masterVolume;
+    this.volume = this.loadVolume();
     this.muted = CONFIG.audio.muted;
     this.unlocked = false;
     this.unsubscribers = [];
     if (this.bus) this.bindEvents();
+  }
+
+  // TLDR Saved volume if valid, else the configured default.
+  loadVolume() {
+    const raw = this.storage?.getItem(CONFIG.audio.volumeKey);
+    const value = raw == null ? NaN : Number(raw);
+    return value >= 0 && value <= 1 ? value : CONFIG.audio.masterVolume;
+  }
+
+  // TLDR Move volume by whole steps and remember it.
+  // v = v + dir*step, rounded to whole percent
+  stepVolume(direction) {
+    const step = CONFIG.audio.volumeStep;
+    this.setVolume(Math.round((this.volume + direction * step) * 100) / 100);
+    try {
+      this.storage?.setItem(CONFIG.audio.volumeKey, String(this.volume));
+    } catch {
+      // TLDR Storage full or blocked: volume lasts for this session only.
+    }
   }
 
   bindEvents() {

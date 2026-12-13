@@ -47,6 +47,9 @@ export class PauseScene {
     ctx.fillStyle = theme.guide;
     ctx.font = CONFIG.ui.fonts.hint;
     ctx.fillText(TEXT.pause.hint, width / 2, height / 2 + p.hintDrop);
+    if (this.game.audio) {
+      ctx.fillText(TEXT.pause.volume(Math.round(this.game.audio.volume * 100)), width / 2, height / 2 + p.volumeDrop);
+    }
     ctx.restore();
   }
 
