@@ -5,7 +5,8 @@ import { aabbOverlap, circleHitsRect, orbCenter } from "./geometry.js";
 import { blit } from "./draw.js";
 
 export class Enemy extends Entity {
-  // spriteBase: sprite name prefix, expects `<base>_active` / `<base>_dead`.
+  // TLDR spriteBase is the sprite prefix.
+  // names = <base>_active / <base>_dead
   constructor({ x, y, width, height, type = "Enemy", props = {}, spriteBase = null }) {
     super({ x, y, width, height, tag: "enemy" });
     this.type = type;

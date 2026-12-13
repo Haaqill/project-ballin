@@ -1,66 +1,9 @@
+// TLDR Tuning values logic, no DOM.
 import { CONFIG } from "./settings.js";
 
-/**
- * Schema of values that can be tuned live from the F6 panel.
- *
- * To expose a new value: add one item here. `path` is a dotted path into CONFIG
- * and the section it lives in must NOT be frozen (see the note in settings.js).
- * The code that reads the value must read it from CONFIG at use time, not cache it.
- */
-export const TUNING_SCHEMA = [
-  {
-    group: "Biped",
-    items: [
-      { path: "biped.runSpeed", label: "Kecepatan lari", min: 40, max: 240, step: 5, unit: "px/s" },
-      { path: "biped.acceleration", label: "Akselerasi", min: 200, max: 3000, step: 50, unit: "px/s²" },
-      { path: "biped.deceleration", label: "Deselerasi", min: 200, max: 3000, step: 50, unit: "px/s²" },
-      { path: "biped.jumpSpeed", label: "Kecepatan lompat", min: -420, max: -120, step: 5, unit: "px/s" },
-      { path: "biped.jumpCutMultiplier", label: "Potong lompat", min: 0, max: 1, step: 0.05 },
-      { path: "biped.coyoteTime", label: "Coyote time", min: 0, max: 0.3, step: 0.01, unit: "s" },
-      { path: "biped.jumpBufferTime", label: "Jump buffer", min: 0, max: 0.3, step: 0.01, unit: "s" },
-    ],
-  },
-  {
-    group: "Fisika dunia",
-    items: [
-      {
-        path: "physics.gravity",
-        label: "Gravitasi Biped",
-        min: 200,
-        max: 1600,
-        step: 10,
-        unit: "px/s²",
-        hint: "Juga menjadi batas kecepatan jatuh Biped.",
-      },
-    ],
-  },
-  {
-    group: "Orb: bidik",
-    items: [
-      { path: "orb.maxPullDistance", label: "Tarikan maksimum", min: 20, max: 140, step: 5, unit: "px" },
-      { path: "orb.maxLaunchSpeed", label: "Kecepatan tembak maks", min: 150, max: 900, step: 10, unit: "px/s" },
-      { path: "orb.aimTimeScale", label: "Skala waktu bidik", min: 0.05, max: 1, step: 0.05 },
-    ],
-  },
-  {
-    group: "Orb: fisika",
-    items: [
-      { path: "orb.gravity", label: "Gravitasi Orb", min: 200, max: 1600, step: 10, unit: "px/s²" },
-      { path: "orb.restitution", label: "Elastisitas pantulan", min: 0, max: 1, step: 0.05 },
-      { path: "orb.bounceRestThreshold", label: "Ambang berhenti memantul", min: 0, max: 100, step: 5, unit: "px/s" },
-      { path: "orb.rollingFriction", label: "Gesekan gelinding", min: 20, max: 600, step: 10, unit: "px/s²" },
-      { path: "orb.attackSpeedThreshold", label: "Ambang serang", min: 50, max: 600, step: 5, unit: "px/s" },
-      { path: "orb.hitStopDuration", label: "Hit-stop", min: 0, max: 0.2, step: 0.01, unit: "s" },
-    ],
-  },
-  {
-    group: "Transform",
-    items: [
-      { path: "orb.transformDelay", label: "Jeda transform", min: 0, max: 1, step: 0.05, unit: "s" },
-      { path: "orb.transformMinSpeed", label: "Kecepatan maks untuk kembali Biped", min: 5, max: 150, step: 5, unit: "px/s" },
-    ],
-  },
-];
+import { TUNING_SCHEMA } from "./tuningSchema.js";
+
+export { TUNING_SCHEMA };
 
 export function getByPath(obj, path) {
   return path.split(".").reduce((node, key) => (node == null ? undefined : node[key]), obj);
@@ -79,7 +22,8 @@ function decimalsOf(step) {
   return dot < 0 ? 0 : text.length - dot - 1;
 }
 
-/** Clamp to [min, max] and snap to the slider grid, avoiding float noise (0.1 + 0.2). */
+// TLDR Clamp and snap to the slider grid.
+// also removes float noise (0.1 + 0.2)
 export function snapToItem(value, item) {
   const clamped = Math.min(item.max, Math.max(item.min, value));
   const snapped = item.min + Math.round((clamped - item.min) / item.step) * item.step;
@@ -97,7 +41,7 @@ export class TuningModel {
     this.schema = schema;
     this.items = schema.flatMap((group) => group.items);
     this.byPath = new Map(this.items.map((item) => [item.path, item]));
-    // Defaults are captured once, before anything can change them.
+    // TLDR Capture defaults once, before anything changes them.
     this.defaults = new Map(this.items.map((item) => [item.path, getByPath(config, item.path)]));
   }
 
@@ -109,7 +53,7 @@ export class TuningModel {
     return this.defaults.get(path);
   }
 
-  /** Returns the value actually stored (clamped and snapped), or undefined if rejected. */
+  // TLDR Return the stored (clamped, snapped) value, or undefined if rejected.
   set(path, value) {
     const item = this.byPath.get(path);
     const number = Number(value);
@@ -136,7 +80,7 @@ export class TuningModel {
     return this.items.map((item) => item.path).filter((path) => this.isChanged(path));
   }
 
-  /** Read-only numbers derived from the current values, useful when sizing level gaps. */
+  // TLDR Read-only derived numbers for sizing level gaps.
   derived() {
     const g = this.get("physics.gravity");
     const jump = Math.abs(this.get("biped.jumpSpeed"));
@@ -162,7 +106,7 @@ export class TuningModel {
     return warnings;
   }
 
-  /** Text to paste into settings.js. Changed values carry a comment with their default. */
+  // TLDR Build the settings.js snippet; changed values note their default.
   toSnippet() {
     const sections = new Map();
     for (const item of this.items) {

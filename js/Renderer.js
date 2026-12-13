@@ -1,3 +1,4 @@
+// TLDR Canvas frame setup.
 export class Renderer {
   constructor(context, canvas, config) {
     this.context = context;

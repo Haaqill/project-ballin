@@ -5,6 +5,7 @@ export const TEXT = Object.freeze({
     modeOrb: "ORB",
     modeBiped: "BIPED",
     combo: (n) => ` | COMBO x${n}`,
+    status: (mode, combo, chips) => `${mode}${combo} | ${chips}`,
     chips: (got, total) => `CHIPS ${got}/${total}`,
     transformBlocked: "No standing room or moving too fast",
   }),

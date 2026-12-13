@@ -1,3 +1,4 @@
+// TLDR Time scale and hit-stop.
 import { CONFIG } from "./settings.js";
 
 export class Time {

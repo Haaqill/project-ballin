@@ -1,3 +1,4 @@
+// TLDR Level exit trigger.
 import { CONFIG } from "./settings.js";
 import { PALETTE } from "./palette.js";
 import { Entity } from "./Entity.js";

@@ -12,7 +12,7 @@ function createCanvas(width, height) {
   return null;
 }
 
-// Frames pre-baked at init (run cycle); everything else builds on first use.
+// TLDR Frame counts pre-baked at init; the rest build on first use.
 const WARM_FRAMES = Object.freeze({ biped_run: 4 });
 
 class SpriteCache {

@@ -94,10 +94,10 @@ export class Level {
     }
   }
 
-  getTile(tx, ty) {
-    // Below the map is a void: nothing to stand on, so falling there is a death
-    // (PlayScene kills the player past the bottom edge). Left, right and top stay
-    // solid so the map is still closed on those sides.
+  // TLDR ignore = entity that must not collide with itself.
+  getTile(tx, ty, ignore = null) {
+    // TLDR Below the map is void (falling there kills).
+    // left, right and top stay solid
     if (ty >= this.size.h) return "empty";
     if (tx < 0 || ty < 0 || tx >= this.size.w) {
       return "solid";
@@ -105,7 +105,7 @@ export class Level {
     const px = tx * this.tileSize;
     const py = ty * this.tileSize;
     for (const entity of this.dynamicEntities) {
-      if (isBlocking(entity) && tileOverlapsBox(px, py, this.tileSize, entity)) return "solid";
+      if (entity !== ignore && isBlocking(entity) && tileOverlapsBox(px, py, this.tileSize, entity)) return "solid";
     }
     const symbol = this.rows[ty][tx];
     const tile = this.legend[symbol];

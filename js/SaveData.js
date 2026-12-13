@@ -1,3 +1,4 @@
+// TLDR Saved progress storage.
 import { CONFIG } from "./settings.js";
 
 const VERSION = 1;
@@ -11,7 +12,7 @@ function memoryStorage() {
   };
 }
 
-/** localStorage when the browser allows it (it can throw, e.g. blocked cookies), else memory. */
+// TLDR localStorage when the browser allows it, else memory.
 export function defaultStorage() {
   try {
     const storage = globalThis.localStorage;
@@ -22,7 +23,7 @@ export function defaultStorage() {
       return storage;
     }
   } catch {
-    // fall through to the in-memory store: progress then lasts only for this page load
+    // TLDR Fall back to memory: progress lasts for this page load only.
   }
   return memoryStorage();
 }
@@ -31,11 +32,8 @@ function emptyData() {
   return { version: VERSION, unlocked: 0, lastLevel: null, completed: {} };
 }
 
-/**
- * Persistent progress: which levels are unlocked, which one to continue, and the
- * Data Chips collected per completed level. Storage is injected so tests need no browser.
- * A corrupt or foreign save is ignored (the game starts fresh) instead of crashing.
- */
+// TLDR Persist unlocked levels, continue target and Data Chips.
+// storage is injected; a corrupt save starts fresh
 export class SaveData {
   constructor(storage = defaultStorage(), levelCount = CONFIG.levels.length, key = CONFIG.menu.saveKey) {
     this.storage = storage;
@@ -103,7 +101,7 @@ export class SaveData {
     return this.data.completed[index]?.chips.length ?? 0;
   }
 
-  /** Call when a level starts: it becomes the Continue target and is unlocked. */
+  // TLDR Level start: becomes Continue target and is unlocked.
   enterLevel(index) {
     const level = this.clampLevel(index);
     this.data.lastLevel = level;
@@ -111,7 +109,7 @@ export class SaveData {
     this.persist();
   }
 
-  /** Call when a level is finished: unlock the next one and merge the chips collected. */
+  // TLDR Level done: unlock next and merge chips.
   completeLevel(index, chipIds = []) {
     const level = this.clampLevel(index);
     const previous = this.data.completed[level]?.chips ?? [];

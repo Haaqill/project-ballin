@@ -1,3 +1,4 @@
+// TLDR Keyboard and mouse state by action name.
 export class Input {
   constructor(documentRef, canvas) {
     this.document = documentRef;
@@ -27,12 +28,12 @@ export class Input {
         this.pressedKeys.add(event.code);
       }
       this.heldKeys.add(event.code);
-      event.preventDefault();
+      if (this.isBound(event.code)) event.preventDefault();
     };
     this.onKeyUp = (event) => {
       this.heldKeys.delete(event.code);
       this.releasedKeys.add(event.code);
-      event.preventDefault();
+      if (this.isBound(event.code)) event.preventDefault();
     };
     this.onMouseMove = (event) => {
       updateMousePos(event);
@@ -67,12 +68,24 @@ export class Input {
       event.preventDefault();
     };
 
+    // TLDR Key/mouse up never arrives after focus loss, so release everything.
+    this.onBlur = () => {
+      this.heldKeys.clear();
+      this.mouse.down = false;
+    };
+    this.window = documentRef.defaultView ?? null;
+    this.window?.addEventListener("blur", this.onBlur);
+
     this.document.addEventListener("keydown", this.onKeyDown);
     this.document.addEventListener("keyup", this.onKeyUp);
     this.canvas.addEventListener("mousemove", this.onMouseMove);
     this.canvas.addEventListener("mousedown", this.onMouseDown);
     this.canvas.addEventListener("contextmenu", this.onContextMenu);
     this.document.addEventListener("mouseup", this.onMouseUp);
+  }
+
+  isBound(code) {
+    return Object.values(this.keyBindings).some((codes) => codes.includes(code));
   }
 
   setBindings(bindings) {
@@ -107,6 +120,7 @@ export class Input {
   }
 
   destroy() {
+    this.window?.removeEventListener("blur", this.onBlur);
     this.document.removeEventListener("keydown", this.onKeyDown);
     this.document.removeEventListener("keyup", this.onKeyUp);
     this.canvas.removeEventListener("mousemove", this.onMouseMove);

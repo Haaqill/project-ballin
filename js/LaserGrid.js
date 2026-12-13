@@ -1,3 +1,4 @@
+// TLDR Timed laser hazard.
 import { CONFIG } from "./settings.js";
 import { PALETTE } from "./palette.js";
 import { Entity } from "./Entity.js";

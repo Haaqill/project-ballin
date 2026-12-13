@@ -53,3 +53,22 @@ KNOWN / NOT DONE (intentional per user "no testing"):
 - Optional future: split settings.js into per-domain files; move TuningModel schema labels to strings.js;
   scripts/build-level-modules.mjs and SaveData.js untouched (already clean).
 - Resume rule: read this file, then continue from first TODO; keep comment style (max 2 lines, "// TLDR ...").
+
+PASS 2 (DONE, after user "do next"): settings.js split -> settings.js (gameplay) + settings.view.js (VIEW_CONFIG:
+ fx, playView, ui, playerView, debug, tuning, hud, parallax, theme, particles) merged via spread; ui.strokeInset;
+ TUNING_SCHEMA moved to tuningSchema.js (re-exported by TuningModel); Player transform logic -> PlayerTransform.js
+ (Player.js 388 -> ~257 lines). node --test run: all 97 pass. Remaining by choice: sprite pixel coords in spriteDefs.js.
+
+PASS 3 (DONE, final): comments normalised to "// TLDR" (max 2 lines; generated level_0X.js untouched);
+ CSS colors -> css/theme.css; audio tone/noise defaults -> CONFIG.audio; font family -> CONFIG.ui.fontFamily;
+ HUD status format -> TEXT.hud.status; docs updated to UPDATERS/spriteDefs/audioDefs. node --test: 97/97 pass.
+ Not verified: visual check in a real browser. Nothing to delete.
+
+BUGFIX PASS (DONE):
+ 1 One-shot keys/mouse consumed per update (M, F1-F3, menus double-fired at 60Hz; input lost in hit-stop).
+ 2 Held keys released on window blur; only bound keys call preventDefault (F5 etc. work again).
+ 3 Death/reload reset slow-mo; reload while dead clears death timer.
+ 4 Crate pushable (one tile per step), no self-collision. CONFIG.objects.crate{FallSpeed,PushInterval,PushReach}.
+ 5 BreakablePanel honours props.heightTiles (level_02 panel is now 3 tiles).
+ tests/bugfix.test.mjs added. node --test: 100/100. Not verified in a real browser.
+ Open: level_02 named "Conveyor Gauntlet" without conveyors; credits placeholders.

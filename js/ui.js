@@ -58,6 +58,7 @@ export function drawRowBox(ctx, rect, { active = false, denied = false, idleFill
   const stroke = active ? (denied ? PALETTE.warn : accent) : idleStroke;
   if (stroke) {
     ctx.strokeStyle = stroke;
-    ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.width - 1, rect.height - 1);
+    const i = CONFIG.ui.strokeInset;
+    ctx.strokeRect(rect.x + i, rect.y + i, rect.width - i * 2, rect.height - i * 2);
   }
 }

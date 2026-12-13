@@ -1,7 +1,7 @@
 import { CONFIG } from "./settings.js";
 import { Entity } from "./Entity.js";
 import { stepBiped, stepOrb, computeLaunchVelocity } from "./step.js";
-import { isSolidTile, aabbTileBounds } from "./collision.js";
+import { tryTransform, hasStandingRoom } from "./PlayerTransform.js";
 import { renderPlayer } from "./PlayerView.js";
 
 export class Player extends Entity {
@@ -87,97 +87,11 @@ export class Player extends Entity {
   }
 
   tryTransform(level) {
-    if (this.transformDelay > 0) {
-      this.transformFeedbackTimer = CONFIG.orb.transformFeedbackTime;
-      return;
-    }
-
-    if (this.mode === "biped") {
-      const momentum = { vx: this.vx, vy: this.vy };
-      this.mode = "orb";
-      this.state = "orb";
-      this.width = CONFIG.orb.diameter;
-      this.height = CONFIG.orb.diameter;
-      this.x += (CONFIG.biped.width - CONFIG.orb.diameter) / 2;
-      this.y += CONFIG.biped.height - CONFIG.orb.diameter;
-      this.prevX = this.x;
-      this.prevY = this.y;
-      this.vx = momentum.vx;
-      this.vy = momentum.vy;
-      this.radius = CONFIG.orb.radius;
-      this.resting = false;
-      this.restCounter = 0;
-      this.transformDelay = CONFIG.orb.transformDelay;
-      this.cancelAim();
-      this.isAiming = !this.ground;
-      this.bus?.emit("mode:changed", { mode: "orb", airShot: this.isAiming });
-      return;
-    }
-
-    const speed = Math.hypot(this.vx, this.vy);
-    if (speed > CONFIG.orb.transformMinSpeed) {
-      this.transformFeedbackTimer = CONFIG.orb.transformFeedbackTime;
-      return;
-    }
-
-    const standingWidth = CONFIG.biped.width;
-    const standingHeight = CONFIG.biped.height;
-    const baseStandingX = this.x + this.radius - standingWidth / 2;
-    const standingY = this.y + CONFIG.orb.diameter - standingHeight;
-
-    let chosenX = null;
-    const maxOffset = CONFIG.orb.transformHorizontalSearch ?? 0;
-    for (let offset = 0; offset <= maxOffset; offset += 1) {
-      const candidates = offset === 0 ? [0] : [offset, -offset];
-      for (const dx of candidates) {
-        const box = {
-          x: baseStandingX + dx,
-          y: standingY,
-          width: standingWidth,
-          height: standingHeight,
-        };
-        if (this.hasStandingRoom(level, box)) {
-          chosenX = box.x;
-          break;
-        }
-      }
-      if (chosenX !== null) break;
-    }
-
-    if (chosenX === null) {
-      this.transformFeedbackTimer = CONFIG.orb.transformFeedbackTime;
-      return;
-    }
-
-    this.mode = "biped";
-    this.state = "idle";
-    this.cancelAim();
-    this.resting = false;
-    this.restCounter = 0;
-    this.x = chosenX;
-    this.y = standingY;
-    this.prevX = this.x;
-    this.prevY = this.y;
-    this.width = standingWidth;
-    this.height = standingHeight;
-    this.vx = 0;
-    this.vy = 0;
-    this.ground = false;
-    this.coyote = CONFIG.biped.coyoteTime;
-    this.jumpBuffer = 0;
-    this.transformDelay = CONFIG.orb.transformDelay;
-    this.bus?.emit("mode:changed", { mode: "biped" });
+    tryTransform(this, level);
   }
 
-  // TLDR True when no solid tile overlaps the standing box.
   hasStandingRoom(level, box) {
-    const { left, right, top, bottom } = aabbTileBounds(box);
-    for (let ty = top; ty <= bottom; ty += 1) {
-      for (let tx = left; tx <= right; tx += 1) {
-        if (isSolidTile(level, tx, ty)) return false;
-      }
-    }
-    return true;
+    return hasStandingRoom(level, box);
   }
 
   updateOrb(dt, input, level) {

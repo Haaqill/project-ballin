@@ -1,15 +1,10 @@
+// TLDR Tuning panel DOM view.
 import { CONFIG } from "./settings.js";
 import { TEXT } from "./strings.js";
 import { TuningModel, formatValue } from "./TuningModel.js";
 
-/**
- * Live tuning panel (toggle with the key bound to `tuning`, F6 by default).
- *
- * It is a plain DOM overlay, so dragging a slider never reaches the game canvas
- * (Input only listens for mouse presses on the canvas). The game keeps running
- * while the panel is open, which is the point: change a value, then play.
- * All state lives in TuningModel; this class only draws and forwards events.
- */
+// TLDR DOM tuning overlay (F6); draws and forwards events.
+// state lives in TuningModel; game keeps running
 export class TuningPanel {
   constructor({ document: doc = globalThis.document, model = new TuningModel() } = {}) {
     this.document = doc;
@@ -109,7 +104,7 @@ export class TuningPanel {
       this.model.set(item.path, slider.value);
       this.refresh();
     });
-    // Give keyboard focus back to the game once the drag ends.
+    // TLDR Return keyboard focus to the game after dragging.
     slider.addEventListener("change", () => slider.blur());
 
     const value = this.el("span", "tuning-value");
@@ -161,7 +156,7 @@ export class TuningPanel {
       this.setStatus(TEXT.tuning.copied);
       return;
     } catch {
-      // Clipboard API needs a secure context (localhost counts); fall back below.
+      // TLDR Clipboard needs a secure context; fall back below.
     }
     try {
       const area = this.el("textarea");
@@ -177,7 +172,7 @@ export class TuningPanel {
         return;
       }
     } catch {
-      // fall through to the console
+      // TLDR Last resort: the console.
     }
     console.log(text);
     this.setStatus(TEXT.tuning.copyFailed);

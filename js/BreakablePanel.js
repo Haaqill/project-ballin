@@ -1,3 +1,4 @@
+// TLDR Panel the fast Orb can smash.
 import { CONFIG } from "./settings.js";
 import { PALETTE } from "./palette.js";
 import { Entity } from "./Entity.js";
@@ -5,12 +6,13 @@ import { circleHitsRect, orbCenter } from "./geometry.js";
 import { blit, fillBox } from "./draw.js";
 
 export class BreakablePanel extends Entity {
-  constructor({ id, x, y }) {
+  constructor({ id, x, y, props = {} }) {
+    const height = (props.heightTiles ?? 1) * CONFIG.objects.breakableHeight;
     super({
       x,
-      y: y - CONFIG.objects.breakableHeight,
+      y: y - height,
       width: CONFIG.objects.breakableWidth,
-      height: CONFIG.objects.breakableHeight,
+      height,
       tag: "breakable-panel",
     });
     this.id = id;
@@ -20,8 +22,7 @@ export class BreakablePanel extends Entity {
 
   update(dt, player, bus) {
     if (this.broken || player.mode !== "orb") return;
-    // Solid panel already bounced the Orb (slower, nudged away), so judge by the pre-bounce
-    // speed and accept contact within breakContactMargin.
+    // TLDR Judge by pre-bounce speed, since the solid panel already slowed the Orb.
     const speed = Math.max(Math.hypot(player.vx, player.vy), player.lastImpactSpeed ?? 0);
     if (speed < CONFIG.orb.attackSpeedThreshold) return;
     const c = orbCenter(player);
@@ -33,7 +34,12 @@ export class BreakablePanel extends Entity {
 
   render(ctx) {
     if (this.broken) return;
-    if (blit(ctx, "breakable_panel", this.x, this.y)) return;
-    fillBox(ctx, this, PALETTE.steelPanel);
+    // TLDR Repeat the one-tile sprite down tall panels instead of stretching it.
+    const step = CONFIG.objects.breakableHeight;
+    for (let dy = 0; dy < this.height; dy += step) {
+      if (blit(ctx, "breakable_panel", this.x, this.y + dy)) continue;
+      fillBox(ctx, this, PALETTE.steelPanel);
+      return;
+    }
   }
 }

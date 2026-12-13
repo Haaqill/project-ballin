@@ -5,10 +5,7 @@ import { CREDITS } from "./credits.js";
 import { openScene } from "./scenes.js";
 import { PointerTracker, hit, fillBackground, drawHeading, drawRowBox, drawHint } from "./ui.js";
 
-/**
- * Largest source rectangle with the destination's aspect ratio, centred in the image
- * (CSS "object-fit: cover"): the photo is cropped to fit, never stretched.
- */
+// TLDR Source rect cropped to cover the destination, centred, never stretched.
 export function coverRect(srcW, srcH, dstW, dstH) {
   const srcRatio = srcW / srcH;
   const dstRatio = dstW / dstH;
@@ -20,7 +17,7 @@ export function coverRect(srcW, srcH, dstW, dstH) {
   return { sx: 0, sy: (srcH - sh) / 2, sw: srcW, sh };
 }
 
-/** Largest font size (px) from `start` down to `min` at which `text` fits `maxWidth`. */
+// TLDR Largest font size from start down to min at which text fits maxWidth.
 export function fitFontSize(measure, text, maxWidth, start, min) {
   for (let size = start; size > min; size -= 1) {
     if (measure(text, size) <= maxWidth) return size;
@@ -127,11 +124,11 @@ export class CreditsScene {
 
   drawFitted(ctx, text, x, y, maxWidth, startSize, minSize, weight = "bold") {
     const measure = (t, size) => {
-      ctx.font = `${weight} ${size}px monospace`;
+      ctx.font = `${weight} ${size}px ${CONFIG.ui.fontFamily}`;
       return ctx.measureText(t).width;
     };
     const size = fitFontSize(measure, text, maxWidth, startSize, minSize);
-    ctx.font = `${weight} ${size}px monospace`;
+    ctx.font = `${weight} ${size}px ${CONFIG.ui.fontFamily}`;
     ctx.fillText(text, x, y);
   }
 
@@ -165,7 +162,8 @@ export class CreditsScene {
       this.drawSilhouette(ctx, px, py, person);
     }
     ctx.strokeStyle = CONFIG.theme.warehouse.playerAccent;
-    ctx.strokeRect(px - 0.5, py - 0.5, c.photoWidth + 1, c.photoHeight + 1);
+    const i = CONFIG.ui.strokeInset;
+    ctx.strokeRect(px - i, py - i, c.photoWidth + i * 2, c.photoHeight + i * 2);
   }
 
   drawCard(ctx, { person, index }, rect) {

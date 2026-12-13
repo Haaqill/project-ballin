@@ -17,7 +17,8 @@ const disc = (ctx, color, x, y, r) => {
   ctx.fill();
 };
 
-// Biped legs per pose: [x, y, w, h] pairs. run frames cycle.
+// TLDR Biped leg rects per pose; run frames cycle.
+// [x, y, w, h] pairs
 const BIPED_LEGS = {
   idle: [[2, 14, 3, 6], [7, 14, 3, 6]],
   jump: [[2, 14, 3, 4], [7, 13, 3, 4]],

@@ -94,7 +94,7 @@ Folder `js/` sengaja datar; `tests/phase6.test.mjs` menguji bahwa isinya hanya f
 2. `MenuScene.enter()` memasang binding tombol. Menu menawarkan CONTINUE (atau NEW GAME bila belum ada save), LEVEL SELECT, dan CREDITS. `LevelSelectScene` menampilkan level terkunci/terbuka; memulai level membuat `new PlayScene(game, index)`.
 3. `PlayScene` memuat `./level_XX.js` lewat `import()` dinamis (nama dari `CONFIG.levels[levelIndex]`), membuat `Level`, dan mencari entity `PlayerStart`. Error pemuatan disimpan di `loadingError`.
 4. `Game.frame()` mengisi akumulator dan memanggil `scene.update(dt)` per fixed step 1/120 s (maksimum 12 per frame). `dt` sudah dikalikan `timeScale`.
-5. `PlayScene.update` menangani tombol debug, pause, reload; lalu `Player.update` (memanggil `stepBiped` atau `stepOrb`), `updateEntities`, input bidik Orb, hit-stop/shake, deteksi jatuh, dan kamera.
+5. `PlayScene.update` menangani tombol debug, pause, reload; lalu `Player.update` (memanggil `stepBiped` atau `stepOrb`), `updateEntities` (`EntityUpdater.js`), input bidik Orb, hit-stop/shake, deteksi jatuh, dan kamera.
 6. `Game` memanggil `Renderer.render(scene, camera, alpha)`; `PlayScene.render` menggambar latar parallax, `Level.render` (tile lalu semua entity), proyektil, partikel, pemain, garis prediksi, HUD, dan debug overlay. Render hanya membaca state.
 
 `R` memanggil `reloadLevel()` pada level yang sama. Konstruktor `PlayScene` memanggil `game.save.enterLevel(index)`; event `goal:reached` memanggil `game.save.completeLevel(index, chipIds)` lalu memuat level berikutnya (atau `GameOverScene` bila itu level terakhir, yang kembali ke menu utama).
@@ -108,7 +108,7 @@ Folder `js/` sengaja datar; `tests/phase6.test.mjs` menguji bahwa isinya hanya f
 - Nilai tuning ada di `CONFIG`. **Baca nilai dari `CONFIG` saat dipakai, jangan di-cache di level modul**, karena panel tuning mengubahnya saat game berjalan.
 - Section `physics`, `biped`, dan `orb` di `CONFIG` sengaja tidak dibekukan agar bisa dituning; section lain dibekukan.
 - Format level: JSON adalah sumber, modul JS adalah yang dimuat runtime.
-- `ENTITY_REGISTRY` memetakan nama tipe ke class. **Registry saja belum cukup untuk musuh atau objek baru**: `PlayScene.updateEntities` memilih cara memanggil `update` lewat rangkaian `if`/`else if` berdasarkan `entity.type`. Lihat `ADDING_CONTENT.md`.
+- `ENTITY_REGISTRY` memetakan nama tipe ke class. Musuh atau objek baru juga perlu satu entri di `UPDATERS` (`EntityUpdater.js`). Lihat `ADDING_CONTENT.md`.
 - `Entity` dan hook `Player.abilities = []` disediakan untuk ekstensi.
 
 ## 6. Sistem Inti
@@ -290,21 +290,18 @@ Belum ada platform bergerak, jadi remuk hanya terjadi bila pemain berada di dala
 
 Tidak sesuai atau belum ada dibanding `SPEC.md`:
 
-- **Menambah musuh atau objek butuh edit `PlayScene.updateEntities`** (rangkaian `if`/`else if` per tipe), bukan hanya registry. `Level.getTile` juga memeriksa tipe `Door`, `Crate`, `BreakablePanel` secara eksplisit. Tipe baru yang hanya didaftarkan akan dibuat dan digambar tetapi tidak pernah di-update.
+- **Menambah musuh atau objek butuh dua pendaftaran** (`registry.js` dan `UPDATERS`). Tipe yang hanya di registry dibuat dan digambar tetapi tidak di-update.
 - Belum ada panel tuning untuk nilai selain `physics`, `biped`, `orb` (mis. musuh, kamera).
 - Belum ada step frame dan pemilih level di overlay debug (Level Select ada di menu utama).
 - Belum ada conveyor, platform bergerak, musuh Shielder/Crusher/Hover/Warden/Rebooter, dan musik.
 - `GameOverScene` hanya dipakai untuk `won: true` (layar "LEVEL COMPLETE" setelah level terakhir, lalu ke menu utama). Tidak ada jalur "GAME OVER" karena belum ada sistem nyawa.
-- **`Crate` tidak bisa didorong.** Peti padat bagi pemain, jadi pemain berhenti tepat di tepinya dan `PlayScene` (yang membutuhkan overlap) tidak pernah memanggil `push`. Level 3 sengaja tidak memakai peti. (Dan `push` menggeser 24 px per frame.)
-- `BreakablePanel` selalu 1 tile (16×16); `props.heightTiles` pada data level (dipakai `level_02`) diabaikan.
+- `Crate` didorong per satu tile: Biped di tanah, menempel pada sisinya, tahan E + arah.
 - Menu belum punya opsi hapus save atau game baru saat sudah ada progres (gunakan Level Select untuk level 1), dan tidak ada pengaturan volume.
 - Isi `js/credits.js` dan foto di `assets/images/credits/` masih **placeholder** ("NAMA ANGGOTA 1/2", NIM 000...); harus diganti dengan data asli.
 - `level_02` belum diuji ulang end-to-end setelah perbaikan panel dan void; panelnya sebelumnya tidak mungkin pecah lewat gameplay.
 - Turret hanya membidik posisi pemain saat menembak (tanpa prediksi), sehingga pemain yang terus bergerak hampir selalu lolos; ancamannya nyata terutama bagi Orb yang diam.
 - `Level.validate` tidak memeriksa tipe entity atau `PlayerStart`; itu terjadi belakangan (bagian 8).
 - `level_02.json` tidak punya `meta.version` dan `meta.tileSize` (fallback 16 dipakai), dan bernama "Conveyor Gauntlet" padahal conveyor belum ada.
-- Teks bantuan kontrol di `Hud.js` ditulis langsung, tidak dibaca dari `CONFIG.input.keys`.
-- Beberapa angka tata letak visual (mis. posisi lantai parallax) masih ada di `PlayScene`, bukan `settings.js`.
 - Tes tunneling dan prediksi mencakup kasus terpilih, bukan semua orientasi dan kecepatan.
 
 ## 12. Riwayat Perubahan
@@ -333,7 +330,7 @@ Tidak sesuai atau belum ada dibanding `SPEC.md`:
 |---|---|
 | `palette.js` | Semua warna. Tidak ada hex/rgba di file lain. |
 | `strings.js` | Semua teks pemain (`TEXT`). |
-| `settings.js` | `CONFIG`: angka tuning, layout UI (`ui`), preset efek (`fx`), tampilan play (`playView`), kontak fisika (`contact`), debug, audio. |
+| `settings.js`, `settings.view.js` | `CONFIG`: gameplay (`settings.js`) dan tampilan: UI, efek, tema, debug (`settings.view.js`). |
 | `geometry.js`, `draw.js` | Helper tumpang-tindih dan gambar sprite/fallback. |
 | `spriteDefs.js`, `Sprites.js` | Tabel sprite deklaratif dan cache. |
 | `Enemy.js` | Basis musuh: `resolvePlayerContact`, `spriteBase`. |
@@ -341,3 +338,5 @@ Tidak sesuai atau belum ada dibanding `SPEC.md`:
 | `PlayScene.js` | Orkestrator; dibantu `PlayEffects`, `TileHazards`, `OrbAim`, `PlayRenderer`, `PlayerView`. |
 | `scenes.js`, `ui.js` | Navigasi scene lazy dan helper menu bersama. |
 | `audioDefs.js`, `Audio.js` | Resep suara sebagai data dan mesin WebAudio. |
+| `tuningSchema.js`, `PlayerTransform.js` | Skema panel F6 dan logika transform pemain. |
+| `css/theme.css` | Semua warna CSS. |

@@ -2,7 +2,7 @@
 
 Panduan ini menjelaskan cara menambah musuh, objek, tile, level, sprite, suara, dan nilai tuning. Semua langkah mengikuti kode saat ini. Gambaran sistem ada di [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
-> **Peringatan penting.** Proyek ini belum sepenuhnya "data-driven". Mendaftarkan tipe di `registry.js` hanya membuatnya **dibuat dan digambar**. Agar ia **di-update tiap frame**, kamu juga harus menambah cabang di `PlayScene.updateEntities`. Tanpa itu, entity baru akan diam. (Diuji: musuh contoh bergerak 0 px sebelum edit `PlayScene` dan bergerak normal setelahnya.)
+> **Penting.** Mendaftarkan tipe di `registry.js` hanya membuatnya **dibuat dan digambar**. Agar ia **di-update tiap frame**, tambahkan juga satu entri di tabel `UPDATERS` (`js/EntityUpdater.js`).
 
 Semua file JavaScript diletakkan langsung di `js/` (tanpa subfolder). Saat menambah file, impor dengan path relatif seperti `./Nama.js`.
 
@@ -10,12 +10,12 @@ Semua file JavaScript diletakkan langsung di `js/` (tanpa subfolder). Saat menam
 
 | Konten | File yang diubah atau dibuat |
 |---|---|
-| Musuh baru | `js/NamaMusuh.js`, `js/registry.js`, `js/PlayScene.js`, `js/settings.js`, `js/Sprites.js` (opsional) |
-| Objek level baru | `js/NamaObjek.js`, `js/registry.js`, `js/PlayScene.js`, `js/settings.js`, `js/Sprites.js` (opsional) |
-| Tile baru | `js/TileTypes.js`, `js/Level.js`, `js/PlayScene.js` (jika hazard), `js/Sprites.js` (opsional) |
+| Musuh baru | `js/NamaMusuh.js`, `js/registry.js`, `js/EntityUpdater.js`, `js/settings.js`, `js/spriteDefs.js` (opsional) |
+| Objek level baru | `js/NamaObjek.js`, `js/registry.js`, `js/EntityUpdater.js`, `js/settings.js`, `js/spriteDefs.js` (opsional) |
+| Tile baru | `js/TileTypes.js`, `js/Level.js`, `js/TileHazards.js` (jika hazard), `js/spriteDefs.js` (opsional) |
 | Level baru | `assets/data/levels/level_NN.json`, hasil generator, `js/settings.js`, `tests/phase6.test.mjs` |
-| Sprite baru | `js/Sprites.js` |
-| Suara baru | `js/Audio.js` |
+| Sprite baru | `js/spriteDefs.js` |
+| Suara baru | `js/audioDefs.js` |
 | Nilai tuning baru | `js/settings.js`, `js/TuningModel.js` |
 | Orang di Credits | `js/credits.js`, foto di `assets/images/credits/` |
 
@@ -110,17 +110,15 @@ export const ENTITY_REGISTRY = Object.freeze({
 
 Nama kunci harus sama persis dengan `type` di JSON level.
 
-### Langkah 4: hubungkan ke update loop di `js/PlayScene.js`
+### Langkah 4: hubungkan di `js/EntityUpdater.js`
 
-Di `updateEntities`, musuh yang memakai tanda tangan `update(dt, level, player, bus)` bisa digabung ke cabang `Roller`/`Spiker`:
+Tambahkan satu entri ke `UPDATERS`. Musuh dengan `update(dt, level, player, bus)` cukup memakai `enemyUpdate`:
 
 ```js
-if (entity.type === "Roller" || entity.type === "Spiker" || entity.type === "Crawler") {
-  entity.update(dt, this.level, this.player, this.game.bus);
-}
+Crawler: enemyUpdate,
 ```
 
-Jika tipe barumu butuh argumen lain, buat cabang `else if` sendiri. Contoh yang sudah ada: `Turret` menerima `this` (scene) sebagai argumen terakhir agar bisa menambah proyektil; `Lever` dan `Crate` membaca input.
+Jika butuh argumen lain, tulis fungsi `(entity, ctx)` sendiri (`ctx = { dt, level, player, game, scene }`).
 
 ### Langkah 5: sprite (opsional)
 
@@ -138,7 +136,7 @@ Jalankan generator (bagian 4) setelah mengubah JSON.
 
 - [ ] Kelas mewarisi `Enemy` dan mengisi `type`.
 - [ ] Biped mati saat menyentuh; Orb kebal; Orb di atas ambang serang mengalahkannya.
-- [ ] Terdaftar di `registry.js` **dan** punya cabang di `PlayScene.updateEntities`.
+- [ ] Terdaftar di `registry.js` **dan** punya entri di `UPDATERS`.
 - [ ] Semua angka di `settings.js`.
 - [ ] `render` punya fallback bila `Sprites.get(...)` mengembalikan `null`.
 - [ ] Ditambahkan ke satu level dan dimainkan.
@@ -172,17 +170,17 @@ Agar tervalidasi dan berfungsi, kelas harus:
 
 1. Buat `js/NamaObjek.js` dan tambahkan ukuran ke section `objects` di `settings.js`.
 2. Daftarkan di `registry.js`.
-3. Tambahkan cabang di `PlayScene.updateEntities` sesuai argumen `update` yang dibutuhkan. Contoh objek yang hanya butuh pemain dan bus: `entity.update(dt, this.player, this.game.bus)`.
+3. Tambahkan entri di `UPDATERS` (`js/EntityUpdater.js`). Objek yang hanya butuh pemain dan bus cukup memakai `playerBus`.
 4. Jika objek memengaruhi tabrakan (seperti `Door`, `Crate`, `BreakablePanel`), `Level.getTile` perlu tahu tipenya; saat ini ia memeriksa ketiga tipe itu secara eksplisit.
 5. Jika perlu suara atau efek, pancarkan event baru dan tambahkan pelanggan (bagian 6 dan daftar event di `ARCHITECTURE.md`).
 
-Props yang dibaca kelas saat ini: `Roller` (`range`, `direction`), `Spiker` (`direction`), `Turret` (`interval`, `initialDelay`), `Lever` dan `ImpactButton` (`target`), `Door` (`widthTiles`, `heightTiles`, `open`), `Bumper` (`strength`), `LaserGrid` (`widthTiles`, `heightTiles`, `onTime`, `offTime`, `active`), `Terminal` (`text`).
+Props yang dibaca kelas saat ini: `Roller` (`range`, `direction`), `Spiker` (`direction`), `Turret` (`interval`, `initialDelay`), `Lever` dan `ImpactButton` (`target`), `Door` (`widthTiles`, `heightTiles`, `open`), `Bumper` (`strength`), `LaserGrid` (`widthTiles`, `heightTiles`, `onTime`, `offTime`, `active`), `Terminal` (`text`), `BreakablePanel` (`heightTiles`).
 
 ### Checklist objek
 
 - [ ] `id` (dan `target`) disimpan jika objek bagian dari rangkaian.
 - [ ] Mode yang boleh berinteraksi dicek (Biped untuk tuas; Orb di atas ambang serang untuk tombol hantaman).
-- [ ] Terdaftar di registry dan di `PlayScene.updateEntities`.
+- [ ] Terdaftar di registry dan di `UPDATERS`.
 - [ ] Event dipancarkan lewat `bus`, bukan referensi langsung ke sistem lain.
 - [ ] Diuji dengan target yang tidak ada: pesan error muncul di layar.
 
@@ -194,15 +192,15 @@ Saat ini ada empat tipe: `empty`, `solid`, `spike`, `electric`. Menambah tipe ba
 2. **`js/Level.js`**: tambahkan nama ke `allowedTypes` di `validate`, atau level yang memakainya akan ditolak dengan `unknown tile type`.
 3. **Perilaku**:
    - Tabrakan hanya menganggap tile bernama persis `"solid"` sebagai padat (`collision.js`). Tipe padat baru perlu penyesuaian di sana dan di `Level.getTile`.
-   - Hazard: `PlayScene.checkTileHazards` hanya mematikan pemain untuk `"spike"` dan `"electric"`. Tambahkan nama baru ke kondisi itu.
+   - Hazard: `findTileDeath` (`TileHazards.js`) hanya mematikan pemain untuk `"spike"` dan `"electric"`. Tambahkan nama baru ke kondisi itu.
    - Tile di bawah baris terakhir peta tidak ada: `Level.getTile` mengembalikan `"empty"` untuk `ty >= size.h` (void). Jangan mengandalkan dasar peta sebagai lantai.
 4. **Tampilan**: `Level.render` mencari sprite `tile_<nama>`; jika `null`, ia menggambar fallback hanya untuk `solid`, `spike`, dan `electric`. Tile baru tanpa sprite tidak akan terlihat.
 5. **Legenda level**: pasangkan simbol ke nama di `tiles.legend`, mis. `"=": "namaTile"`.
 
 ### Checklist tile
 
-- [ ] Ditambahkan di `TileTypes.js`, `Level.allowedTypes`, dan (jika hazard atau padat) `PlayScene`/`collision.js`.
-- [ ] Ada sprite `tile_<nama>` di `Sprites.js`.
+- [ ] Ditambahkan di `TileTypes.js`, `Level.allowedTypes`, dan (jika hazard atau padat) `TileHazards.js`/`collision.js`.
+- [ ] Ada sprite `tile_<nama>` di `spriteDefs.js`.
 - [ ] Level uji memakai tile itu, dan kematian atau tabrakannya diverifikasi untuk Biped **dan** Orb.
 
 ## 4. Level baru
@@ -273,7 +271,7 @@ Error pemuatan ditampilkan di layar oleh `PlayScene` (properti `loadingError`).
 - **Beri landasan di belakang panel dan tombol:** setelah panel pecah, Orb masih melaju 130–180 px. Jangan menaruh jurang atau hazard tepat di belakangnya, dan taruh checkpoint sebelum bagian itu.
 - **Ukur jendela bidik.** Tombol yang hanya bisa dikenai oleh satu sudut sempit (< 5°) praktis mustahil bagi manusia. Taruh tombol di lantai pada jalur tembak mendatar (jendela sekitar 12° di Level 3) atau pakai `findShot` untuk menghitung lebar sudut yang berhasil.
 - **Jangan menaruh pemain di area patroli musuh** saat mendarat setelah lompatan (Spiker berpatroli ±80 px dari posisi awal).
-- Hindari `Crate` (belum bisa didorong, lihat `ARCHITECTURE.md` bagian 11) dan jangan mengandalkan `id` pada `Roller`, `Spiker`, `Turret` (tidak disimpan).
+- `Crate` didorong per satu tile; beri ruang kosong di arah dorong. Jangan mengandalkan `id` pada `Roller`, `Spiker`, `Turret` (tidak disimpan).
 
 ### Prinsip desain level
 
@@ -289,11 +287,11 @@ Tunjukkan sebelum menguji, beri ruang gagal di awal, variasikan tempo, hindari r
 
 ## 5. Sprite baru
 
-`Sprites.js` membuat sprite dari kode dan menyimpannya di cache. Antarmuka tunggal: `Sprites.get(nama, frame)`. Seluruh game hanya mengambil sprite lewat ini, jadi mengganti ke PNG nanti cukup mengubah `Sprites.js`.
+Sprite digambar dari tabel `SPRITE_DEFS` (`js/spriteDefs.js`); `Sprites.js` hanya cache dengan antarmuka `Sprites.get(nama, frame)`.
 
-1. Tambahkan pasangan `["nama_sprite", 0]` ke daftar `names` di `init()` agar dibuat saat startup.
-2. Tambahkan cabang di `build(name, frame)` yang menggambar ke canvas dan mengembalikannya. Gunakan warna dari `CONFIG.theme.warehouse`.
-3. Pemanggil harus menangani `null` (mis. di Node atau jika canvas gagal dibuat) dengan gambar fallback.
+1. Tambahkan `nama_sprite: { size(), paint(ctx, w, h, frame) }` ke `SPRITE_DEFS`. Gunakan warna dari `CONFIG.theme.warehouse` atau `PALETTE`.
+2. Jika ada animasi yang ingin dibuat saat startup, isi jumlah frame di `WARM_FRAMES` (`Sprites.js`).
+3. Pemanggil harus menangani `null` (helper `blit` di `draw.js` mengembalikan status gambar).
 
 Konvensi nama: `<objek>_<status>`, mis. `roller_active`, `roller_dead`, `lever_on`, `lever_off`, `tile_solid`.
 

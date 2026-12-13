@@ -1,3 +1,4 @@
+// TLDR Solid door opened by levers or buttons.
 import { CONFIG } from "./settings.js";
 import { PALETTE } from "./palette.js";
 import { Entity } from "./Entity.js";

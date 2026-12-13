@@ -1,3 +1,4 @@
+// TLDR Follow camera with level clamping and shake.
 import { CONFIG } from "./settings.js";
 
 export class Camera {

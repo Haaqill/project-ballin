@@ -1,3 +1,4 @@
+// TLDR Entity type to class map.
 import { Roller } from "./Roller.js";
 import { Spiker } from "./Spiker.js";
 import { Turret } from "./Turret.js";

@@ -5,7 +5,7 @@ import { CONFIG } from "./settings.js";
 const tone = (freq, endFreq, duration, type, gain, delay = 0) => ({ kind: "tone", freq, endFreq, duration, type, gain, delay });
 const noise = (duration, gain) => ({ kind: "noise", duration, gain });
 
-// A recipe is a step list, or fn(options) -> step list for parametric sounds.
+// TLDR A recipe is a step list, or fn(options) returning one.
 export const SOUNDS = Object.freeze({
   jump: [tone(240, 480, 0.11, "square", 0.14)],
   land: [noise(0.05, 0.1)],
@@ -32,7 +32,7 @@ export const SOUNDS = Object.freeze({
   ],
 });
 
-// bus event -> sound names (fn gets the payload). Read at bind time.
+// TLDR Map bus event to sound names; fn receives the payload.
 export const EVENT_SOUNDS = Object.freeze({
   "mode:changed": () => ["transform"],
   "orb:launched": () => ["launch"],

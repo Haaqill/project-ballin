@@ -1,3 +1,4 @@
+// TLDR Burst and trail particle pool.
 import { CONFIG } from "./settings.js";
 import { PALETTE } from "./palette.js";
 

@@ -39,7 +39,7 @@ function computeFallbackNormal(cx, cy, vx, vy, box) {
   const bottom = box.y + box.height - cy;
   const minPen = Math.min(left, right, top, bottom);
 
-  // If center is strictly inside the AABB, push out along minimum penetration axis.
+  // TLDR Center inside AABB: push out along minimum penetration.
   if (minPen > CONFIG.physics.epsilon) {
     if (minPen === left) return { nx: -1, ny: 0, extraDepth: left };
     if (minPen === right) return { nx: 1, ny: 0, extraDepth: right };
@@ -47,7 +47,7 @@ function computeFallbackNormal(cx, cy, vx, vy, box) {
     return { nx: 0, ny: 1, extraDepth: bottom };
   }
 
-  // Center lies right on a corner/edge: fall back to reversed velocity or upward normal.
+  // TLDR Center on an edge: use reversed velocity or up normal.
   const speed = Math.hypot(vx, vy);
   if (speed > CONFIG.physics.epsilon) {
     return { nx: -vx / speed, ny: -vy / speed, extraDepth: 0 };
@@ -93,7 +93,7 @@ function findOverlappingTileContacts(cx, cy, radius, vx, vy, level, filterIntern
         }
         const filteredDist = Math.hypot(dx, dy);
         if (filteredDist < CONFIG.physics.epsilon) {
-          // Purely internal seam contact; skip.
+          // TLDR Skip internal seam contact.
           continue;
         }
         nx = dx / filteredDist;
@@ -202,7 +202,7 @@ export function resolveCircleVsSolidTiles(circle, level) {
     flagContact(result, deepest.nx, deepest.ny);
   }
 
-  // Emergency correction if any solid overlap remains after all iterations.
+  // TLDR Emergency correction if overlap remains after all iterations.
   const remaining = findOverlappingTileContacts(
     result.x,
     result.y,

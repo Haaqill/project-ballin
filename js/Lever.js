@@ -1,3 +1,4 @@
+// TLDR Toggle switch for a target entity.
 import { CONFIG } from "./settings.js";
 import { PALETTE } from "./palette.js";
 import { Entity } from "./Entity.js";

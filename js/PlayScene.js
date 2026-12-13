@@ -79,6 +79,9 @@ export class PlayScene {
       if (!start) throw new Error(TEXT.play.noPlayerStart);
       this.player = new Player({ x: start.x, y: start.y, bus: this.game.bus });
       this.projectiles.length = 0;
+      this.deathTimer = 0;
+      this.deathCause = null;
+      this.game.time?.setTimeScale(CONFIG.time.defaultTimeScale);
       this.particles.clear();
       const totalChips = this.level.dynamicEntities.filter((e) => e.type === "Collectible").length;
       this.hud.reset(totalChips || CONFIG.hud.totalCollectibles);
@@ -189,7 +192,7 @@ export class PlayScene {
   updateOrbMode() {
     const p = this.player;
     if (p.mode === "orb") updateOrbAim(this.game, p);
-    else this.game.time.setTimeScale(CONFIG.time.defaultTimeScale);
+    else this.game.time?.setTimeScale(CONFIG.time.defaultTimeScale);
     if (!p.lastImpact) return;
     p.lastImpact = false;
     p.lastImpactSpeed = 0;
@@ -210,6 +213,7 @@ export class PlayScene {
     if (this.deathTimer > 0 || !this.player) return;
     this.deathCause = cause;
     this.deathTimer = CONFIG.death.respawnDelay;
+    this.game.time?.setTimeScale(CONFIG.time.defaultTimeScale);
     this.effects.death(this.player);
     this.game.bus.emit("player:died:accepted", { cause, respawnDelay: this.deathTimer });
   }

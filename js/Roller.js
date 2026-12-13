@@ -1,3 +1,4 @@
+// TLDR Patrolling rolling enemy.
 import { CONFIG } from "./settings.js";
 import { Enemy } from "./Enemy.js";
 import { moveAabb } from "./collision.js";

@@ -38,7 +38,7 @@ export class Hud {
     const comboText = player?.combo > 0 ? TEXT.hud.combo(player.combo) : "";
     ctx.textAlign = "right";
     ctx.fillStyle = player?.combo > 0 ? theme.playerAccent : theme.player;
-    ctx.fillText(`${modeLabel}${comboText} | ${TEXT.hud.chips(this.collectedIds.size, this.totalCollectibles)}`, width - cfg.margin, cfg.lineY);
+    ctx.fillText(TEXT.hud.status(modeLabel, comboText, TEXT.hud.chips(this.collectedIds.size, this.totalCollectibles)), width - cfg.margin, cfg.lineY);
 
     if (player?.transformFeedbackTimer > 0) {
       ctx.fillStyle = PALETTE.warn;

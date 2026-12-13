@@ -56,15 +56,16 @@ export class Audio {
   }
 
   // TLDR One oscillator with attack/decay envelope; optional exponential pitch glide.
-  tone({ freq = 440, endFreq = null, duration = 0.1, type = "square", gain = 0.2, delay = 0 }) {
+  tone(step) {
     if (!this.active) return;
     const a = CONFIG.audio;
+    const { freq, endFreq, duration, type, gain, delay } = { ...a.toneDefaults, ...step };
     const now = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const env = this.ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
-    if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(a.toneMinFreq, endFreq), now + duration);
+    if (endFreq != null) osc.frequency.exponentialRampToValueAtTime(Math.max(a.toneMinFreq, endFreq), now + duration);
     env.gain.setValueAtTime(a.toneFloor, now);
     env.gain.linearRampToValueAtTime(gain, now + a.toneAttack);
     env.gain.exponentialRampToValueAtTime(a.toneFloor, now + duration);
@@ -75,7 +76,7 @@ export class Audio {
   }
 
   // TLDR White noise burst fading linearly to silence.
-  noise(duration = 0.12, gain = 0.18) {
+  noise(duration = CONFIG.audio.noiseDefaults.duration, gain = CONFIG.audio.noiseDefaults.gain) {
     if (!this.active) return;
     const sampleCount = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
     const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);

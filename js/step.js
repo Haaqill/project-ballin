@@ -1,3 +1,4 @@
+// TLDR Pure Biped and Orb movement steps.
 import { CONFIG } from "./settings.js";
 import {
   moveAabb,
@@ -154,8 +155,7 @@ export function stepOrb(state, dt, level) {
     const impactLoss = speedBeforeImpact - speedAfterImpact;
     if (impactLoss > CONFIG.orb.attackSpeedThreshold * CONFIG.contact.impactLossFactor) {
       next.impact = true;
-      // Speed just before the bounce: breakable things judge the hit by this, not by the
-      // already-reduced speed after the bounce.
+      // TLDR Keep pre-bounce speed; breakables judge the hit by it.
       next.impactSpeed = speedBeforeImpact;
     }
   }

@@ -1,12 +1,11 @@
+// TLDR Level display info for menus.
 import { CONFIG } from "./settings.js";
 import { TEXT } from "./strings.js";
 
 const cache = new Map();
 
-/**
- * Reads display info (name, chip count) for a level without starting it.
- * Failures resolve to a placeholder so one broken level never breaks the menu.
- */
+// TLDR Read level name and chip count without starting it.
+// failure resolves to a placeholder
 export function loadLevelInfo(index) {
   const file = CONFIG.levels[index];
   if (!file) return Promise.resolve({ index, name: TEXT.levelInfo.unknown, chips: 0, ok: false });

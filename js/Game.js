@@ -1,3 +1,4 @@
+// TLDR Fixed-step loop and scene switching.
 export class Game {
   constructor({ canvas, bus, input, rng, time, camera, renderer, config }) {
     this.canvas = canvas;
@@ -54,6 +55,8 @@ export class Game {
       const scaledStep = this.time.step(this.fixedStep);
       if (scaledStep > 0) {
         this.currentScene?.update(scaledStep);
+        // TLDR One-shot inputs reach exactly one update, and survive hit-stop.
+        this.input.endFrame();
       }
       this.accumulator -= this.fixedStep;
       updateCount += 1;
@@ -66,9 +69,6 @@ export class Game {
     const alpha = this.fixedStep > 0 ? this.accumulator / this.fixedStep : 1;
     this.camera.update(frameDelta, this.rng);
     this.renderer.render(this.currentScene, this.camera, alpha);
-    if (updateCount > 0) {
-      this.input.endFrame();
-    }
     requestAnimationFrame((nextTimestamp) => this.frame(nextTimestamp));
   }
 }

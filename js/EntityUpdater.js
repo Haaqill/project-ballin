@@ -1,10 +1,10 @@
 // TLDR Per-entity-type update strategies; add a type = add one table entry.
 import { CONFIG } from "./settings.js";
-import { aabbOverlap } from "./geometry.js";
 
 const centerDistance = (a, b) =>
   Math.hypot(a.x + a.width / 2 - (b.x + b.width / 2), a.y + a.height / 2 - (b.y + b.height / 2));
 
+// TLDR Shared context for every updater.
 // ctx = { dt, level, player, game, scene }
 const enemyUpdate = (e, c) => e.update(c.dt, c.level, c.player, c.game.bus);
 const playerBus = (e, c) => e.update(c.dt, c.player, c.game.bus);
@@ -13,7 +13,7 @@ export const UPDATERS = Object.freeze({
   Roller: enemyUpdate,
   Spiker: enemyUpdate,
   Turret: (e, c) => e.update(c.dt, c.level, c.player, c.game.bus, c.scene),
-  // Lever toggles once per press while player is near (latch prevents hold-repeat).
+  // TLDR Lever toggles once per press; latch blocks hold-repeat.
   Lever(e, c) {
     const input = c.game.input;
     const near = centerDistance(c.player, e) <= CONFIG.objects.interactionDistance;
@@ -24,9 +24,9 @@ export const UPDATERS = Object.freeze({
   Crate(e, c) {
     const input = c.game.input;
     e.update(c.dt, c.level);
-    if (!input.isHeld("interact") || c.player.mode !== "biped" || !aabbOverlap(c.player, e)) return;
+    if (!input.isHeld("interact")) return;
     const direction = input.isHeld("right") ? 1 : input.isHeld("left") ? -1 : 0;
-    if (direction !== 0) e.push(direction, c.level);
+    if (direction !== 0 && e.isPushableBy(c.player, direction)) e.push(direction, c.level);
   },
   ImpactButton: (e, c) => e.update(c.dt, c.player, c.level, c.game.bus),
   BreakablePanel: playerBus,

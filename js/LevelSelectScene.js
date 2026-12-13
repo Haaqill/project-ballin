@@ -20,11 +20,11 @@ export class LevelSelectScene {
   }
 
   get count() {
-    return CONFIG.levels.length;
+    return this.game.config.levels.length;
   }
 
   get visible() {
-    return Math.min(this.count, CONFIG.menu.visibleLevels);
+    return Math.min(this.count, this.game.config.menu.visibleLevels);
   }
 
   enter() {

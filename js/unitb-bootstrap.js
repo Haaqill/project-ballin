@@ -1,3 +1,4 @@
+// TLDR Wire services and start the game.
 import { CONFIG } from "./settings.js";
 import { Game } from "./Game.js";
 import { EventBus } from "./EventBus.js";
@@ -42,7 +43,7 @@ const game = new Game({
 game.audio = audio;
 game.save = new SaveData();
 
-// Live tuning panel. Handled here (not in a scene) so it works in every scene.
+// TLDR Tuning panel lives here so it works in every scene.
 const tuningPanel = new TuningPanel();
 game.tuningPanel = tuningPanel;
 document.addEventListener("keydown", (event) => {

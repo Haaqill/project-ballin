@@ -1,3 +1,4 @@
+// TLDR Minimal publish/subscribe.
 export class EventBus {
   constructor() {
     this.listeners = new Map();
