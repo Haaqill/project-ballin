@@ -5,6 +5,7 @@ import { Player } from "./Player.js";
 import { DebugOverlay } from "./DebugOverlay.js";
 import { Particles } from "./Particles.js";
 import { Hud } from "./Hud.js";
+import { RunStats, computeRank, parTimeFor } from "./RunStats.js";
 import { PlayEffects } from "./PlayEffects.js";
 import { updateEntities } from "./EntityUpdater.js";
 import { findTileDeath, penetrationInto } from "./TileHazards.js";
@@ -38,8 +39,10 @@ export class PlayScene {
     this.deathCause = null;
     this.trailTimer = 0;
     this.activeTerminalText = null;
+    this.stats = new RunStats();
     this.unsubscribers = [
       ...this.effects.bind(game.bus),
+      game.bus.on("enemy:defeated", () => this.stats.addKill()),
       game.bus.on("player:died", (payload) => this.handleDeath(payload.cause ?? "unknown")),
       game.bus.on("goal:reached", () => this.onGoalReached()),
     ];
@@ -53,18 +56,25 @@ export class PlayScene {
 
   // TLDR Save progress, then go to next level or the end screen.
   onGoalReached() {
-    this.game.save?.completeLevel(this.levelIndex, [...this.hud.collectedIds]);
+    const chips = this.hud.collectedIds.size;
+    const totalChips = this.hud.totalCollectibles;
+    const stats = { time: this.stats.time, deaths: this.stats.deaths, kills: this.stats.kills, combo: this.stats.bestCombo };
+    const rank = computeRank({ chips, totalChips, deaths: stats.deaths, time: stats.time, par: parTimeFor(this.levelIndex) });
+    const previous = this.game.save?.bestFor?.(this.levelIndex) ?? null;
+    this.game.save?.completeLevel(this.levelIndex, [...this.hud.collectedIds], { ...stats, rank });
     this.cleanup();
     const nextIndex = this.levelIndex + 1;
-    if (nextIndex < CONFIG.levels.length) {
-      this.game.setScene(new PlayScene(this.game, nextIndex));
-      return;
-    }
     import("./GameOverScene.js").then(({ GameOverScene }) => {
       this.game.setScene(new GameOverScene(this.game, {
         won: true,
-        chips: this.hud.collectedIds.size,
-        totalChips: this.hud.totalCollectibles,
+        chips,
+        totalChips,
+        stats,
+        rank,
+        previous,
+        levelIndex: this.levelIndex,
+        levelName: this.level?.meta?.name ?? "",
+        nextIndex: nextIndex < CONFIG.levels.length ? nextIndex : null,
       }));
     });
   }
@@ -85,6 +95,8 @@ export class PlayScene {
       this.particles.clear();
       const totalChips = this.level.dynamicEntities.filter((e) => e.type === "Collectible").length;
       this.hud.reset(totalChips || CONFIG.hud.totalCollectibles);
+      this.stats.reset();
+      this.hud.showTitle(this.levelIndex + 1, this.level.meta?.name ?? "");
     } catch (error) {
       this.loadingError = error instanceof Error ? error.message : String(error);
     }
@@ -122,11 +134,14 @@ export class PlayScene {
     }
     if (!this.level || !this.player) return;
     this.particles.update(dt);
+    this.hud.update(dt, this.player);
     if (this.deathTimer > 0) {
       this.deathTimer -= dt;
       if (this.deathTimer <= 0) this.respawn();
       return;
     }
+    this.stats.tick(dt);
+    this.stats.noteCombo(this.player.combo ?? 0);
     this.player.update(dt, input, this.level);
     this.playMovementFeedback();
     this.updateOrbTrail(dt);
@@ -212,6 +227,7 @@ export class PlayScene {
     if (this.debugOverlay.godMode && cause !== "fall") return;
     if (this.deathTimer > 0 || !this.player) return;
     this.deathCause = cause;
+    this.stats.addDeath();
     this.deathTimer = CONFIG.death.respawnDelay;
     this.game.time?.setTimeScale(CONFIG.time.defaultTimeScale);
     this.effects.death(this.player);
@@ -261,6 +277,7 @@ export class PlayScene {
       player: this.player,
       muted: this.game.audio?.muted ?? false,
       terminalText: this.activeTerminalText,
+      stats: this.stats,
       playerScreenBottom: this.player ? this.player.y + this.player.height - cam.y : 0,
     });
     this.debugOverlay.render(ctx, {

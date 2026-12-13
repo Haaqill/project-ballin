@@ -1,5 +1,6 @@
 // TLDR Saved progress storage.
 import { CONFIG } from "./settings.js";
+import { RANKS, betterRank } from "./RunStats.js";
 
 const VERSION = 1;
 
@@ -26,6 +27,17 @@ export function defaultStorage() {
     // TLDR Fall back to memory: progress lasts for this page load only.
   }
   return memoryStorage();
+}
+
+// TLDR Keep only well-formed best-run fields from a save.
+function parseBest(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const best = {};
+  if (Number.isFinite(raw.time) && raw.time > 0) best.time = raw.time;
+  if (RANKS.includes(raw.rank)) best.rank = raw.rank;
+  if (Number.isInteger(raw.deaths) && raw.deaths >= 0) best.deaths = raw.deaths;
+  if (Number.isInteger(raw.combo) && raw.combo >= 0) best.combo = raw.combo;
+  return Object.keys(best).length ? best : null;
 }
 
 function emptyData() {
@@ -65,6 +77,8 @@ export class SaveData {
         if (!Number.isInteger(i) || i < 0 || i >= this.levelCount) continue;
         const chips = Array.isArray(entry?.chips) ? entry.chips.filter((id) => typeof id === "string") : [];
         data.completed[i] = { chips: [...new Set(chips)] };
+        const best = parseBest(entry?.best);
+        if (best) data.completed[i].best = best;
       }
       return data;
     } catch {
@@ -109,16 +123,33 @@ export class SaveData {
     this.persist();
   }
 
-  // TLDR Level done: unlock next and merge chips.
-  completeLevel(index, chipIds = []) {
+  // TLDR Best run so far for a level: { time, rank, deaths, combo } or null.
+  bestFor(index) {
+    const best = this.data.completed[index]?.best;
+    return best ? { ...best } : null;
+  }
+
+  // TLDR Level done: unlock next, merge chips, keep the best time, rank, fewest deaths and top combo.
+  completeLevel(index, chipIds = [], run = null) {
     const level = this.clampLevel(index);
     const previous = this.data.completed[level]?.chips ?? [];
     const chips = [...new Set([...previous, ...chipIds.filter((id) => typeof id === "string")])];
-    this.data.completed[level] = { chips };
+    const best = this.mergeBest(this.data.completed[level]?.best, run);
+    this.data.completed[level] = best ? { chips, best } : { chips };
     const next = this.clampLevel(level + 1);
     this.data.unlocked = Math.max(this.data.unlocked, next);
     this.data.lastLevel = next;
     this.persist();
+  }
+
+  mergeBest(old, run) {
+    if (!run) return old ?? undefined;
+    const next = { ...(old ?? {}) };
+    if (Number.isFinite(run.time) && run.time > 0 && (next.time === undefined || run.time < next.time)) next.time = run.time;
+    if (RANKS.includes(run.rank)) next.rank = next.rank ? betterRank(next.rank, run.rank) : run.rank;
+    if (Number.isInteger(run.deaths) && (next.deaths === undefined || run.deaths < next.deaths)) next.deaths = run.deaths;
+    if (Number.isInteger(run.combo) && (next.combo === undefined || run.combo > next.combo)) next.combo = run.combo;
+    return next;
   }
 
   reset() {

@@ -60,6 +60,8 @@ export const PALETTE = Object.freeze({
   photoBg: "#11171c",
   silhouette: "#3a4650",
   pauseDim: "rgba(16, 19, 24, 0.78)",
+  rankPanel: "rgba(17, 21, 26, 0.6)",
+  toastShadow: "rgba(0, 0, 0, 0.55)",
   // TLDR debug
   debugOk: "#7ee787",
   debugProjectile: "#ffa657",

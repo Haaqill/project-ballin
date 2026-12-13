@@ -3,7 +3,10 @@ import { PALETTE } from "./palette.js";
 import { TEXT } from "./strings.js";
 import { loadAllLevelInfo } from "./LevelCatalog.js";
 import { openScene } from "./scenes.js";
+import { formatTime } from "./RunStats.js";
 import { PointerTracker, hit, fillBackground, drawHeading, drawRowBox, drawHint } from "./ui.js";
+
+const RANK_COLORS = Object.freeze({ S: PALETTE.gold, A: PALETTE.green, B: PALETTE.cyan, C: PALETTE.guide });
 
 // TLDR Scrollable level list with lock state and chips; locked levels cannot start.
 export class LevelSelectScene {
@@ -138,8 +141,14 @@ export class LevelSelectScene {
     const total = info?.chips ?? 0;
     const got = save?.chipsFor(index) ?? 0;
     const done = save?.isCompleted(index);
+    const best = save?.bestFor?.(index);
+    const chipsY = best?.time ? r.y + l.rightTextY - 5 : r.y + l.rightTextY;
     ctx.fillStyle = done ? PALETTE.green : theme.guide;
-    ctx.fillText(done ? TEXT.levelSelect.chipsDone(got, total) : TEXT.levelSelect.chips(got, total), rightX, r.y + l.rightTextY);
+    ctx.fillText(done ? TEXT.levelSelect.chipsDone(got, total) : TEXT.levelSelect.chips(got, total), rightX, chipsY);
+    if (best?.time) {
+      ctx.fillStyle = RANK_COLORS[best.rank] ?? theme.guide;
+      ctx.fillText(TEXT.levelSelect.best(best.rank ?? "-", formatTime(best.time)), rightX, r.y + l.rightTextY + 6);
+    }
   }
 
   render(ctx) {
