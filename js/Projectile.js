@@ -22,9 +22,14 @@ export class Projectile extends Entity {
     const cx = this.x + this.radius;
     const cy = this.y + this.radius;
     const size = CONFIG.physics.tileSize;
-    if (level.getTile(Math.floor(cx / size), Math.floor(cy / size)) === "solid") {
-      this.dead = true;
-      return;
+    // The drawn edge counts, not just the center, so a bullet never sinks into a block.
+    const edge = this.radius + CONFIG.enemy.projectileSpritePad;
+    for (const x of [cx - edge, cx + edge]) {
+      for (const y of [cy - edge, cy + edge]) {
+        if (level.getTile(Math.floor(x / size), Math.floor(y / size)) !== "solid") continue;
+        this.dead = true;
+        return;
+      }
     }
     const hit = player.mode === "orb"
       ? Math.hypot(cx - (player.x + player.radius), cy - (player.y + player.radius)) <= this.radius + player.radius
