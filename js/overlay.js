@@ -9,7 +9,7 @@ export function mountOverlay(game) {
   const musicBtn = $("#music");
   const volOut = $("#vol");
   const touch = matchMedia("(pointer: coarse)").matches;
-  const defaults = { opacity: touch ? 75 : 45, size: 100, bright: 100, fill: true, swap: false, haptics: true, fx: true, shake: true, ripple: true, autoFs: false, dyncam: true, mblur: true, chroma: true, dirt: true };
+  const defaults = { opacity: touch ? 75 : 60, size: 100, bright: 100, fill: true, swap: false, haptics: true, fx: true, shake: true, ripple: true, autoFs: false, dyncam: true, mblur: true, chroma: true, dirt: true };
   let prefs = { ...defaults };
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(STORE)) }; } catch {}
 
