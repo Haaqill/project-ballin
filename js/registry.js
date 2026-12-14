@@ -28,6 +28,7 @@ import { ShieldPickup } from "./ShieldPickup.js";
 import { DarkZone, Lamp } from "./LightEntities.js";
 import { ModeZone } from "./ModeZone.js";
 import { HiddenBlock, PopSpike, Dropper, FakeFloor, FakeChip, FakeCheckpoint, FakeGoal, RunGoal, Chaser } from "./Trolls.js";
+import { Piston, Orbiter, Seeker, Meteor } from "./Gimmicks.js";
 import { FakeWall, Conveyor, BlinkBlock, Crystal, Lava } from "./CaveGimmicks.js";
 
 export const ENTITY_REGISTRY = Object.freeze({
@@ -74,6 +75,10 @@ export const ENTITY_REGISTRY = Object.freeze({
   RunGoal,
   Chaser,
   Terrain,
+  Piston,
+  Orbiter,
+  Seeker,
+  Meteor,
 });
 
 export function createEntity(data) {

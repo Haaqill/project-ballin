@@ -34,6 +34,14 @@ const AIR_ABILITIES = Object.freeze({
   },
   slam(player, input) {
     if (player.ground) {
+      // rebound: landing a slam launches the player high
+      if (player.slamming && player.abilities.includes("rebound")) {
+        player.vy = CONFIG.movement.reboundSpeed;
+        player.ground = false;
+        player.coyote = 0;
+        player.jumpBuffer = 0;
+        player.justJumped = true;
+      }
       player.slamming = false;
       return;
     }

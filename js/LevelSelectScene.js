@@ -76,6 +76,12 @@ export class LevelSelectScene {
     if (input.wasPressed("menuUp")) this.selected = (this.selected + this.count - 1) % this.count;
     if (input.wasPressed("menuDown")) this.selected = (this.selected + 1) % this.count;
 
+    const page = Math.floor(this.selected / 10);
+    const pages = Math.ceil(this.count / 10);
+    if (pages > 1 && (input.wasPressed("right") || input.wasPressed("left"))) {
+      const turn = input.wasPressed("right") ? 1 : -1;
+      this.selected = Math.min(this.count - 1, ((page + turn + pages) % pages) * 10);
+    }
     if (this.selected !== before) cue(this.game, "move");
     this.keepSelectionVisible();
 

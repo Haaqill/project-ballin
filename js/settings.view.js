@@ -182,7 +182,7 @@ export const VIEW_CONFIG = Object.freeze({
   }),
   // TLDR Rank, par times and result thresholds (read by RunStats).
   run: Object.freeze({
-    parTimes: Object.freeze([40, 50, 60, 75, 85, 95, 110, 125, 140, 170]),
+    parTimes: Object.freeze([40, 50, 60, 75, 85, 95, 110, 125, 140, 170, 160, 175, 185, 195, 205, 215, 225, 235, 245, 290]),
     defaultPar: 120,
     maxDeaths: 7,
     rankAMaxDeaths: 3,
@@ -282,6 +282,9 @@ export const VIEW_CONFIG = Object.freeze({
     foundry: Object.freeze({ ...WAREHOUSE_THEME, backgroundTop: PALETTE.foundryTop, backgroundBottom: PALETTE.foundryBottom, far: PALETTE.foundryFar, near: PALETTE.foundryNear }),
     cryo: Object.freeze({ ...WAREHOUSE_THEME, backgroundTop: PALETTE.cryoTop, backgroundBottom: PALETTE.cryoBottom, far: PALETTE.cryoFar, near: PALETTE.cryoNear }),
     overdrive: Object.freeze({ ...WAREHOUSE_THEME, backgroundTop: PALETTE.neonTop, backgroundBottom: PALETTE.foundryBottom, far: PALETTE.foundryFar, near: PALETTE.neonNear }),
+    toxic: Object.freeze({ ...WAREHOUSE_THEME, backgroundTop: "#102418", backgroundBottom: "#1d3a22", far: "#274a2d", near: "#2f6137" }),
+    sunset: Object.freeze({ ...WAREHOUSE_THEME, backgroundTop: "#3a1a33", backgroundBottom: "#5a2a22", far: "#6b3340", near: "#8a4636" }),
+    void: Object.freeze({ ...WAREHOUSE_THEME, backgroundTop: "#07070f", backgroundBottom: "#14122a", far: "#1c1a3a", near: "#262250" }),
     neon: Object.freeze({ ...WAREHOUSE_THEME, backgroundTop: PALETTE.neonTop, backgroundBottom: PALETTE.neonBottom, far: PALETTE.neonFar, near: PALETTE.neonNear }),
   }),
 });

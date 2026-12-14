@@ -225,3 +225,7 @@ body.swap #pad { flex-direction:row-reverse; }
 #menu.levels button.locked.sel b { color:#7d8f9b; }
 #result dl { column-gap:0; }
 #result dt { padding-right:calc(14 * var(--s)); }
+
+#menu .pager { display:flex; align-items:center; justify-content:center; gap:calc(14 * var(--s)); pointer-events:auto; }
+#menu .pager button { height:calc(34 * var(--s)); padding:0 calc(16 * var(--s)); font-size:calc(14 * var(--s)); text-transform:none; }
+#menu .pager span { min-width:calc(110 * var(--s)); text-align:center; font-size:calc(13 * var(--s)); letter-spacing:.14em; text-transform:uppercase; color:#a9cbdb; }

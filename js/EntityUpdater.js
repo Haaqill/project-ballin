@@ -57,6 +57,10 @@ export const UPDATERS = Object.freeze({
   RunGoal: playerBus,
   Chaser: playerBus,
   Terrain: (e, c) => e.update(c.dt, c.player),
+  Piston: playerBus,
+  Orbiter: playerBus,
+  Meteor: playerBus,
+  Seeker: enemyUpdate,
 
   Jammer: (e, c) => e.update(c.dt, c.player),
   ShieldPickup: (e, c) => e.update(c.dt, c.player),

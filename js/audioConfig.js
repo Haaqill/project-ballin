@@ -51,6 +51,9 @@ export const AUDIO_CONFIG = Object.freeze({
       neon: "neon",
       foundry: "foundry",
       overdrive: "overdrive",
+      toxic: "foundry",
+      sunset: "neon",
+      void: "overdrive",
     }),
     fallbackTrack: "warehouse",
     // Named duck presets: music level multiplier, lowpass cutoff (Hz), ramp time (s), optional auto-release hold (s).

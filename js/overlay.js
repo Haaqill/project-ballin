@@ -210,6 +210,27 @@ export function mountOverlay(game) {
   const menu = $("#menu");
   const list = menu.querySelector("div");
   let drawn = "";
+  const PAGE = 10;
+  const pager = document.createElement("nav");
+  pager.className = "pager";
+  const prevBtn = document.createElement("button");
+  const nextBtn = document.createElement("button");
+  const pageLabel = document.createElement("span");
+  prevBtn.textContent = "< Prev";
+  nextBtn.textContent = "Next >";
+  prevBtn.tabIndex = nextBtn.tabIndex = -1;
+  pager.append(prevBtn, pageLabel, nextBtn);
+  list.after(pager);
+  const turnPage = (dir) => {
+    const scene = game.currentScene;
+    if (scene?.sceneId !== "levels") return;
+    const pages = Math.ceil(game.config.levels.length / PAGE);
+    const page = (Math.floor(scene.selected / PAGE) + dir + pages) % pages;
+    scene.selected = Math.min(game.config.levels.length - 1, page * PAGE);
+    buzz(15);
+  };
+  prevBtn.addEventListener("click", () => turnPage(-1));
+  nextBtn.addEventListener("click", () => turnPage(1));
   const syncSound = () => {
     const audio = game.audio;
     if (!audio) return;
@@ -256,6 +277,10 @@ export function mountOverlay(game) {
     }
     const levels = scene?.sceneId === "levels";
     if (!levels && scene?.sceneId !== "menu") { drawn = ""; return; }
+    const pages = Math.ceil(game.config.levels.length / PAGE);
+    const page = levels ? Math.floor(scene.selected / PAGE) : 0;
+    pager.style.display = levels && pages > 1 ? "" : "none";
+    pageLabel.textContent = `Page ${page + 1} / ${pages}`;
     const items = levels
       ? game.config.levels.map((_, i) => ({
           label: scene.isUnlocked(i) ? scene.levelInfo[i]?.name ?? "..." : "Locked",
@@ -263,12 +288,14 @@ export function mountOverlay(game) {
           locked: !scene.isUnlocked(i),
         }))
       : scene.items.map((item) => ({ label: item.label.toLowerCase() }));
-    const signature = JSON.stringify([scene.sceneId, items]);
+    const signature = JSON.stringify([scene.sceneId, page, items]);
     if (signature !== drawn) {
       drawn = signature;
       menu.className = `show ${scene.sceneId}`;
       menu.querySelector("p").textContent = levels ? "Choose a level" : "Run as a biped. Sling as an orb.";
-      list.replaceChildren(...items.map((item, i) => {
+      const base = levels ? page * PAGE : 0;
+      list.replaceChildren(...items.slice(base, levels ? base + PAGE : undefined).map((item, slot) => {
+        const i = base + slot;
         const button = document.createElement("button");
         button.tabIndex = -1;
         button.classList.toggle("locked", Boolean(item.locked));

@@ -1,7 +1,7 @@
 // TLDR Builds single-path levels from level-design.mjs, writes JSON + JS modules.
 // Usage: node scripts/generate-levels.mjs
 import fs from "node:fs";
-import { LAYOUT, HAZARDS, LEVELS, ABILITY_HINTS, CHUNK_HINTS, FILLERS } from "./level-design.mjs";
+import { LAYOUT, HAZARDS, LEVELS, NEEDS, TROLLS, ABILITY_HINTS, CHUNK_HINTS, FILLERS } from "./level-design.mjs";
 
 const T = LAYOUT.tile;
 const LEGEND = { ".": "empty", "#": "solid", "^": "spike", "~": "electric" };
@@ -28,8 +28,8 @@ function makeTrack() {
     entities,
     spikes,
     get x() { return columns.length; },
-    add(type, col, row, props) {
-      entities.push({ type, id: `${type.toLowerCase()}_${entities.length}`, x: col * T, y: row * T, ...(props && { props }) });
+    add(type, col, row, props, id) {
+      entities.push({ type, id: id ?? `${type.toLowerCase()}_${entities.length}`, x: col * T, y: row * T, ...(props && { props }) });
     },
     // row = null means a bottomless pit
     // roof = last solid row from the top, 0 = open sky
@@ -39,8 +39,8 @@ function makeTrack() {
         roofs.push(roof);
       }
     },
-    serialize({ spiked, rng }) {
-      const c = LAYOUT.ceiling;
+    serialize({ spiked, rng, style = {} }) {
+      const c = { ...LAYOUT.ceiling, headroom: style.headroom ?? LAYOUT.ceiling.headroom, spikeEvery: style.spikeEvery ?? LAYOUT.ceiling.spikeEvery };
       let jitter = 0;
       const ceilings = columns.map((_, x) => {
         if (x % c.step === 0) jitter = rng(c.jitter + 1);
@@ -138,6 +138,175 @@ const CHUNKS = {
     t.push(width, null);
     t.push(4);
   },
+  // ---- levels 1-10 extras ----
+  valley(t) {
+    t.push(2);
+    t.ground = clampGround(t.ground + 4);
+    t.push(5);
+    t.ground = clampGround(t.ground - 2);
+    t.push(3);
+    t.ground = clampGround(t.ground - 2);
+    t.push(4);
+  },
+  spikerPatrol(t) {
+    t.add("Spiker", t.x + 4, t.ground);
+    t.push(10);
+  },
+  // low tunnel, roller inside: walk it or sling through
+  crawl(t) {
+    t.push(2);
+    t.add("Roller", t.x + 5, t.ground, { range: 3 });
+    t.push(11, t.ground, t.ground - 4);
+    t.push(3);
+  },
+  hopperPack(t) {
+    t.add("Hopper", t.x + 2, t.ground, { range: 3 });
+    t.add("Hopper", t.x + 9, t.ground, { range: 3, direction: -1, initialDelay: 1.4 });
+    t.push(14);
+  },
+  hopperOne(t) {
+    t.add("Hopper", t.x + 3, t.ground, { range: 3 });
+    t.push(8);
+  },
+  // short pit with a crosswind: tail = wide pit pushed along, head = narrow pit pushed back
+  gust(t, { rng }) {
+    const head = rng(2) === 0;
+    const { head: hf, tail: tf, headPit, tailPit } = HAZARDS.gust;
+    const pit = head ? headPit : tailPit;
+    const top = t.ground - 8;
+    t.add("WindZone", t.x, top, { widthTiles: pit + 6, heightTiles: LAYOUT.height - top, fx: head ? hf : tf });
+    t.push(3);
+    t.push(pit, null);
+    t.push(3);
+  },
+  sawLane(t, { level }) {
+    for (let i = 0; i < 3; i += 1) {
+      t.push(4);
+      t.add("SawBlade", t.x + 2, t.ground - 4, { axis: "y", range: 3, phase: i * 0.33, speed: 55 + Math.min(level, 20) * 2 });
+    }
+    t.push(5);
+  },
+  treadmill(t, { level }) {
+    t.add("Conveyor", t.x, t.ground, { widthTiles: 8, speed: -55 - Math.min(level, 12) * 1.5 });
+    t.push(8);
+    t.push(3, null);
+    t.push(4);
+  },
+  bruteGate(t) {
+    t.add("Brute", t.x + 6, t.ground, { range: 4, hp: 2 });
+    t.push(15);
+  },
+  crystalGap(t) {
+    t.push(2);
+    t.add("Crystal", t.x + 4.5, t.ground - 4);
+    t.push(8, null);
+    t.push(4);
+  },
+  crumbleBridge(t) {
+    t.push(1);
+    for (let i = 0; i < 3; i += 1) {
+      t.add("CrumblePlatform", t.x, t.ground, { widthTiles: 3 });
+      t.push(3, null);
+      t.push(2, null);
+    }
+    t.push(4);
+  },
+  laserMaze(t) {
+    [2, 6, 10].forEach((offset, i) => {
+      t.add("LaserGrid", t.x + offset, t.ground - HAZARDS.laser.heightTiles, { ...HAZARDS.laser, active: i % 2 === 0 });
+    });
+    t.push(14);
+  },
+  // ---- levels 11-20 ----
+  piston(t, { level }) {
+    const { lift, drop, width } = HAZARDS.piston;
+    const count = level >= 14 ? 3 : 2;
+    t.push(2);
+    for (let i = 0; i < count; i += 1) {
+      t.push(3);
+      t.add("Piston", t.x, t.ground - lift, { widthTiles: width, drop, phase: (i * 0.37) % 1, period: Math.max(2.6, 3.4 - (level - 10) * 0.05) });
+      t.push(width);
+    }
+    t.push(3);
+  },
+  pistonOne(t, { level }) {
+    t.push(2);
+    t.add("Piston", t.x, t.ground - HAZARDS.piston.lift, { widthTiles: 2, drop: HAZARDS.piston.drop, phase: 0.2, period: 3.4 });
+    t.push(6);
+  },
+  orbiter(t, { level }) {
+    t.push(3);
+    t.add("Orbiter", t.x + 5, t.ground - 3, { radius: 2.5, speed: Math.min(2.1, 1.3 + (level - 11) * 0.06), count: 2, direction: level % 2 ? 1 : -1 });
+    t.push(11);
+  },
+  seeker(t, { level }) {
+    t.add("Seeker", t.x + 6, t.ground - 4, { sight: 6, speed: 30 + Math.min(level, 20) });
+    t.push(13);
+  },
+  seekerOne(t) {
+    t.add("Seeker", t.x + 4, t.ground - 4, { sight: 5 });
+    t.push(8);
+  },
+  meteor(t, { level }) {
+    const { lift, rock } = HAZARDS.meteor;
+    const period = Math.max(2.6, 3.6 - (level - 13) * 0.05);
+    t.push(2);
+    for (let i = 0; i < 3; i += 1) {
+      t.add("Meteor", t.x + 2 + i * 4, t.ground - lift, { fall: lift * T - rock, period, phase: i * 0.34 });
+    }
+    t.push(14);
+  },
+  meteorOne(t, { level }) {
+    t.add("Meteor", t.x + 3, t.ground - HAZARDS.meteor.lift, { fall: HAZARDS.meteor.lift * T - HAZARDS.meteor.rock, period: 3.4, phase: 0.1 });
+    t.push(8);
+  },
+  // sheer ledge: jump, slam at the top, rebound over it
+  reboundLedge(t) {
+    const rise = 6;
+    if (t.ground - rise < LAYOUT.ground.min) {
+      t.ground = LAYOUT.ground.max;
+      t.push(4);
+    }
+    t.push(4);
+    t.ground -= rise;
+    t.push(6);
+    t.ground = clampGround(t.ground + rise);
+    t.push(5);
+  },
+  // portal over a pit nothing else crosses
+  portal(t) {
+    t.push(2);
+    const n = t.entities.length;
+    t.add("Teleporter", t.x + 1, t.ground, { target: `teleporter_${n + 1}` }, `teleporter_${n}`);
+    t.push(4);
+    t.push(9, null);
+    t.push(2);
+    t.add("Teleporter", t.x + 1, t.ground, { target: `teleporter_${n}` }, `teleporter_${n + 1}`);
+    t.push(5);
+  },
+  // ---- rage bait ----
+  // two tiles of cracked "floor" over a pit: gone as soon as you stand on it
+  trapFloor(t) {
+    t.push(2);
+    t.add("FakeFloor", t.x, t.ground, { widthTiles: 2 });
+    t.push(2, null);
+    t.push(4);
+  },
+  // a shiny chip hovering over spikes: grabbing it bites
+  baitChip(t) {
+    t.push(2);
+    const start = t.x;
+    t.push(3, t.ground + 1);
+    t.spikes.push(start, start + 1, start + 2);
+    t.add("FakeChip", start + 1, t.ground - 1);
+    t.push(4);
+  },
+  // a checkpoint that is not one; jump over it
+  baitCheckpoint(t) {
+    t.push(3);
+    t.add("FakeCheckpoint", t.x, t.ground);
+    t.push(8);
+  },
   gap(t, { rng, gap }) {
     t.push(2 + rng(gap - 1), null);
     t.push(3);
@@ -199,6 +368,8 @@ const CHUNKS = {
 };
 
 // New chunks come first so they are always seen, the rest is a seeded mix.
+const canBeat = (kind, abilities) => (NEEDS[kind] ?? []).every((a) => abilities.includes(a));
+
 function planChunks(design, pool, rng) {
   const plan = [...design.intro];
   while (plan.length < design.chunks) {
@@ -210,9 +381,14 @@ function planChunks(design, pool, rng) {
 
 function buildLevel(design, index) {
   const id = `level_${String(index + 1).padStart(2, "0")}`;
-  const previous = JSON.parse(fs.readFileSync(dataUrl(id), "utf8"));
+  const previous = fs.existsSync(dataUrl(id))
+    ? JSON.parse(fs.readFileSync(dataUrl(id), "utf8"))
+    : { meta: { id, name: design.name, version: 1, tileSize: LAYOUT.tile, theme: design.theme } };
   const rng = makeRng(index * 7919 + 17);
-  const pool = LEVELS.slice(0, index + 1).flatMap((level) => level.intro);
+  const pool = LEVELS.slice(0, index + 1).flatMap((level) => level.intro).filter((kind) => canBeat(kind, design.abilities));
+  const style = design.style ?? {};
+  const trollRng = makeRng(index * 104729 + 3);
+  let trollsLeft = TROLLS.perLevel.base + Math.floor(index / TROLLS.perLevel.every);
   const track = makeTrack();
 
   track.add("PlayerStart", 2, track.ground);
@@ -221,42 +397,55 @@ function buildLevel(design, index) {
   track.push(LAYOUT.startWidth);
 
   const plan = planChunks(design, pool, rng);
-  const chipEvery = Math.floor(plan.length / LAYOUT.chips);
+  const chipTotal = LAYOUT.chips + Math.floor(index / 7);
+  const chipEvery = Math.floor(plan.length / chipTotal);
   let chips = 0;
   const darkStart = index >= LAYOUT.dark.fromLevel ? Math.floor(plan.length * LAYOUT.dark.at) : -1;
+  const darkChunks = style.dark ?? LAYOUT.dark.chunks;
+  const shieldEvery = style.shieldEvery ?? LAYOUT.shieldEvery;
   let darkFrom = 0;
   plan.forEach((kind, i) => {
     if (i === darkStart) darkFrom = track.x;
-    if (darkStart >= 0 && i === darkStart + LAYOUT.dark.chunks) {
+    if (darkStart >= 0 && i === darkStart + darkChunks) {
       track.add("DarkZone", darkFrom, 0, { widthTiles: track.x - darkFrom, heightTiles: LAYOUT.height });
     }
-    if (darkStart >= 0 && i >= darkStart && i < darkStart + LAYOUT.dark.chunks && i % LAYOUT.dark.lampEvery === 0) {
+    if (darkStart >= 0 && i >= darkStart && i < darkStart + darkChunks && i % LAYOUT.dark.lampEvery === 0) {
       track.add("Lamp", track.x + 1, track.ground);
     }
     if (i > 0 && i % LAYOUT.checkpointEvery === 0) track.add("Checkpoint", track.x + 1, track.ground);
-    if (i % chipEvery === 1 && chips < LAYOUT.chips) {
+    if (i % chipEvery === 1 && chips < chipTotal) {
       track.add("Collectible", track.x + 2, track.ground - 2);
       chips += 1;
     }
     if (CHUNK_HINTS[kind] && design.intro.includes(kind) && plan.indexOf(kind) === i) {
       track.add("Terminal", track.x + 2, track.ground, { text: CHUNK_HINTS[kind] });
     }
-    if (i % LAYOUT.shieldEvery === LAYOUT.shieldEvery - 1) track.add("ShieldPickup", track.x + 1, track.ground - 1);
+    if (i % shieldEvery === shieldEvery - 1) track.add("ShieldPickup", track.x + 1, track.ground - 1);
     track.push(LAYOUT.leadIn);
-    CHUNKS[kind](track, { rng, gap: design.gap });
+    CHUNKS[kind](track, { rng, gap: design.gap, level: index + 1 });
+    const bait = TROLLS.pool.filter((b) => b.from <= index);
+    if (index >= TROLLS.from && trollsLeft > 0 && i >= 2 && i < plan.length - 2 && bait.length && trollRng(100) < TROLLS.chance) {
+      CHUNKS[bait[trollRng(bait.length)].kind](track, { rng: trollRng, gap: design.gap, level: index + 1 });
+      trollsLeft -= 1;
+    }
     if (rng(100) < FILLERS.chance.base + index * FILLERS.chance.perLevel) {
-      const fillers = FILLERS.pool.filter((f) => f.from <= index);
-      CHUNKS[fillers[rng(fillers.length)].kind](track, { rng, gap: design.gap });
+      const fillers = FILLERS.pool.filter((f) => f.from <= index && canBeat(f.kind, design.abilities));
+      CHUNKS[fillers[rng(fillers.length)].kind](track, { rng, gap: design.gap, level: index + 1 });
     }
   });
 
+  if (index >= TROLLS.fakeGoalFrom && index % 3 === 1) {
+    track.push(2);
+    track.add("FakeGoal", track.x, track.ground);
+    track.push(10);
+  }
   track.add("Goal", track.x + 5, track.ground);
   track.push(LAYOUT.endWidth);
 
   const level = {
-    meta: { ...previous.meta, version: 7, abilities: design.abilities },
+    meta: { ...previous.meta, version: 8, abilities: design.abilities },
     size: { w: track.x, h: LAYOUT.height },
-    tiles: { legend: LEGEND, rows: track.serialize({ spiked: index >= LAYOUT.ceiling.spikeFromLevel, rng }) },
+    tiles: { legend: LEGEND, rows: track.serialize({ spiked: index >= LAYOUT.ceiling.spikeFromLevel, rng, style }) },
     entities: track.entities,
   };
   const json = JSON.stringify(level, null, 2);
