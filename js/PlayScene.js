@@ -11,6 +11,8 @@ import { updateEntities } from "./EntityUpdater.js";
 import { findTileDeath, penetrationInto } from "./TileHazards.js";
 import { absorbHit, resetKit } from "./abilities.js";
 import { PlayerJuice } from "./PlayerJuice.js";
+import { DeathCam, DEATH_CAM } from "./DeathCam.js";
+import { PALETTE } from "./palette.js";
 import { Darkness } from "./darkness.js";
 import { PostFx } from "./PostFx.js";
 import { renderBackdrop, renderSpotlight, applyOutline } from "./Readability.js";
@@ -49,6 +51,11 @@ export class PlayScene {
     this.projectiles = [];
     this.deathTimer = 0;
     this.deathCause = null;
+    this.deathCam = new DeathCam();
+    this.fade = 1; // 1 = blank screen, eases to 0 (level start and respawn)
+    this.fadeHold = 0.1;
+    this.dim = 0; // stage-intro dim so the title text is the focus
+    this.respawning = false;
     this.trailTimer = 0;
     this.activeTerminalText = null;
     this.stats = new RunStats();
@@ -66,7 +73,7 @@ export class PlayScene {
       game.bus.on("panel:broken", () => this.stunt("SMASH", "smash")),
       game.bus.on("teleport:used", () => this.stunt("WARP", "warp")),
       game.bus.on("orb:impact", ({ speed = 0 } = {}) => { if (speed > 150) this.stunt("ORB STRIKE", "impact"); }),
-      game.bus.on("player:died", (payload) => this.handleDeath(payload.cause ?? "unknown")),
+      game.bus.on("player:died", (payload) => this.handleDeath(payload.cause ?? "unknown", payload)),
       game.bus.on("player:died:accepted", () => {
         this.marks.push([this.player.x, this.player.y]);
         const { taunts } = TEXT.hud;
@@ -154,6 +161,9 @@ export class PlayScene {
       this.hud.reset(totalChips || CONFIG.hud.totalCollectibles);
       this.stats.reset();
       this.intro = 0;
+      this.fade = 1;
+      this.fadeHold = 0.15;
+      this.dim = 0;
       this.marks = [];
       this.hud.showTitle(this.levelIndex + 1, this.level.meta?.name ?? "");
       this.playerAudio.reset();
@@ -199,11 +209,35 @@ export class PlayScene {
     this.hud.update(dt, this.player, this.stats, this.level);
     this.juice.update(dt, this.player);
     this.darkness.update(dt, this.player, this.level);
+    // Smooth screen transitions: blank -> visible after load/respawn, dim while the stage title shows.
+    if (!this.respawning && this.deathTimer <= 0) {
+      if (this.fadeHold > 0) this.fadeHold -= dt;
+      else this.fade = Math.max(0, this.fade - dt / 0.9);
+    }
+    const dimTarget = this.intro < 4 && this.hud.title && !this.respawning ? 0.62 : 0;
+    this.dim += (dimTarget - this.dim) * (1 - Math.exp(-(dimTarget > this.dim ? 7 : 4) * dt));
     if (this.deathTimer > 0) {
       this.deathTimer -= dt;
       this.player.justJumped = false;
       this.player.justLanded = false;
-      if (this.deathTimer <= 0) this.respawn();
+      this.deathCam.update(dt, this.game.camera, this.player, this.level);
+      if (this.respawning) {
+        // Quick fade to blank, then respawn behind it.
+        this.fade = Math.min(1, this.fade + dt / 0.22);
+        if (this.fade >= 1) {
+          this.respawning = false;
+          this.deathTimer = 0;
+          this.respawn();
+        }
+        return;
+      }
+      if (this.deathCam.canSkip && (input.wasPressed("jump") || input.wasPressed("interact") || input.mouse.pressed)) {
+        this.respawning = true;
+        this.fade = 0;
+      } else if (this.deathTimer <= 0) {
+        this.respawning = true;
+        this.fade = 0;
+      }
       return;
     }
     // TLDR Fly-over from exit to start so the player can study the level. Jump skips.
@@ -224,6 +258,8 @@ export class PlayScene {
     const before = { x: this.player.x, y: this.player.y, mode: this.player.mode, w: this.player.width, h: this.player.height };
     this.player.update(dt, input, this.level);
     this.sweepHazards(before);
+    // Player moved into a hazard/enemy that has not moved yet this frame: first touch kills.
+    this.contactPass();
     if (this.player.justLanded && fallSpeed > 240) {
       this.game.camera.addTrauma(Math.min(0.5, (fallSpeed - 200) / 700));
       this.game.camera.punch(-0.02);
@@ -307,8 +343,29 @@ export class PlayScene {
     updateEntities(ctx);
     for (const projectile of this.projectiles) projectile.update(dt, this.level, this.player, this.game.bus);
     this.projectiles = this.projectiles.filter((projectile) => !projectile.dead);
+    // Enemy moved onto the player after its own check, or a type never checks: test everything once more.
+    this.contactPass();
     const death = findTileDeath(this.player, this.level);
     if (death) this.game.bus.emit("player:died", death);
+  }
+
+  // TLDR One authoritative pass over every deadly entity at the final positions of this step.
+  // Enemy/hazard updates still test on their own; this catches the frames where they missed.
+  contactPass() {
+    const p = this.player;
+    if (!p || p.dead || this.deathTimer > 0) return;
+    const bus = this.game.bus;
+    for (const e of this.level.dynamicEntities) {
+      if (e.dead) continue;
+      if (e.tag === "enemy" && typeof e.resolvePlayerContact === "function") e.resolvePlayerContact(p, bus);
+      else if ((e.type === "SawBlade" || e.type === "LaserGrid") && typeof e.touch === "function") e.touch(p, bus);
+      if (p.dead || this.deathTimer > 0) return;
+    }
+    for (const proj of this.projectiles) {
+      if (proj.dead) continue;
+      proj.update?.(0, this.level, p, bus);
+      if (p.dead || this.deathTimer > 0) return;
+    }
   }
 
   reportPhysicsWarnings() {
@@ -343,19 +400,33 @@ export class PlayScene {
     cam.y = Math.max(0, Math.min(this.level.pixelHeight - cam.height, cam.y));
   }
 
-  handleDeath(cause) {
+  handleDeath(cause, payload = {}) {
     if (this.debugOverlay.godMode && cause !== "fall") return;
-    if (this.deathTimer > 0 || !this.player) return;
+    if (this.deathTimer > 0 || !this.player || this.player.dead) return;
     if (absorbHit(this.player, cause)) return;
+    // First hit is final: flag dead at once and stop the body, no waiting for the biped to settle.
+    const p = this.player;
+    p.dead = true;
+    p.vx = 0;
+    p.vy = 0;
+    p.slamming = false;
+    p.focusing = false;
+    p.cancelAim?.();
     this.deathCause = cause;
     this.stats.addDeath();
-    this.deathTimer = CONFIG.death.respawnDelay;
+    this.deathTimer = DEATH_CAM.hold;
+    this.deathCam.start(cause, payload, this.stats.deaths, this.game.camera, this.game.rng?.next?.() ?? Math.random());
     this.game.time?.setTimeScale(CONFIG.time.defaultTimeScale);
     this.effects.death(this.player);
     this.game.bus.emit("player:died:accepted", { cause, respawnDelay: this.deathTimer });
   }
 
   respawn() {
+    this.deathCam.stop(this.game.camera);
+    this.fade = 1;
+    this.fadeHold = 0.2;
+    this.dim = 0;
+    if (this.player) this.player.dead = false;
     if (this.stats.deaths >= CONFIG.run.maxDeaths) {
       this.failLevel();
       return;
@@ -449,6 +520,14 @@ export class PlayScene {
     this.postFx.apply(ctx, { speed: this.player ? Math.hypot(this.player.vx, this.player.vy) : 0 });
     if (aiming) renderAimDragIndicator(ctx, this.player);
 
+    if (this.dim > 0.01) {
+      const { width: dw, height: dh } = ctx.canvas;
+      ctx.save();
+      ctx.globalAlpha = this.dim;
+      ctx.fillStyle = PALETTE.bgBottom;
+      ctx.fillRect(0, 0, dw, dh);
+      ctx.restore();
+    }
     this.hud.render(ctx, {
       player: this.player,
       terminalText: this.activeTerminalText,
@@ -462,6 +541,15 @@ export class PlayScene {
         }
         : undefined,
     });
+    this.deathCam.render(ctx, cam, this.player);
+    if (this.fade > 0.003) {
+      const f = this.fade * this.fade * (3 - 2 * this.fade);
+      ctx.save();
+      ctx.globalAlpha = f;
+      ctx.fillStyle = PALETTE.bgBottom;
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.restore();
+    }
     this.debugOverlay.render(ctx, {
       player: this.player,
       camera: cam,

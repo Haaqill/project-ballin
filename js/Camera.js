@@ -18,6 +18,7 @@ export class Camera {
     this.punchZ = 0;
     this.trauma = 0;
     this.roll = 0;
+    this.deathRoll = 0;
   }
 
   // TLDR Cinematic follow: velocity look-ahead, look down when falling, a soft pull toward the goal,
@@ -103,7 +104,7 @@ export class Camera {
     this.trauma = Math.max(0, this.trauma - c.traumaDecay * dt);
     this.punchZ *= Math.exp(-c.punchDecay * dt);
     if (Math.abs(this.punchZ) < 0.0005) this.punchZ = 0;
-    this.roll = this.dynamic && rng ? (rng.next() * 2 - 1) * this.trauma * this.trauma * c.maxRoll : 0;
+    this.roll = (this.dynamic && rng ? (rng.next() * 2 - 1) * this.trauma * this.trauma * c.maxRoll : 0) + (this.deathRoll ?? 0);
   }
 
   // TLDR Apply zoom and roll about the screen centre. Use for everything that lives in the world.

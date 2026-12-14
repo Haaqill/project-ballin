@@ -87,6 +87,11 @@ export function mountOverlay(game) {
 
   // Held pad buttons. A finger can slide from one button to the next.
   const held = new Map();
+  // Controls only work while the player can act: not loading, not in the stage intro, not dead.
+  const isLive = () => {
+    const sc = game.currentScene;
+    return sc?.sceneId === "play" && Boolean(sc.level && sc.player) && sc.intro >= 4 && !(sc.deathTimer > 0) && !sc.player.dead;
+  };
   const release = (id) => {
     const button = held.get(id);
     if (button === undefined) return;
@@ -99,6 +104,7 @@ export function mountOverlay(game) {
   const press = (id, button) => {
     if (held.get(id) === button) return;
     release(id);
+    if (button && !isLive()) return;
     held.set(id, button);
     if (button) {
       button.classList.add("on");
@@ -151,7 +157,12 @@ export function mountOverlay(game) {
 
   // Toolbar and pause menu. Click also covers keyboard activation.
   for (const button of document.querySelectorAll("[data-tap]")) {
-    button.addEventListener("click", () => { button.blur(); buzz(15); tap(button.dataset.tap); });
+    button.addEventListener("click", () => {
+      button.blur();
+      if (body.dataset.scene === "play" && !isLive()) return;
+      buzz(15);
+      tap(button.dataset.tap);
+    });
   }
 
   musicBtn.addEventListener("click", () => setTimeout(syncSound, 0));
@@ -242,6 +253,9 @@ export function mountOverlay(game) {
   };
   const refresh = () => {
     syncSound();
+    const live = isLive();
+    body.classList.toggle("live", live);
+    if (!live && held.size) [...held.keys()].forEach(release);
     const scene = game.currentScene;
     const abilities = scene?.player?.abilities;
     const orbBtn = $(".orb");

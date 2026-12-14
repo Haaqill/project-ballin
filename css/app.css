@@ -229,3 +229,9 @@ body.swap #pad { flex-direction:row-reverse; }
 #menu .pager { display:flex; align-items:center; justify-content:center; gap:calc(14 * var(--s)); pointer-events:auto; }
 #menu .pager button { height:calc(34 * var(--s)); padding:0 calc(16 * var(--s)); font-size:calc(14 * var(--s)); text-transform:none; }
 #menu .pager span { min-width:calc(110 * var(--s)); text-align:center; font-size:calc(13 * var(--s)); letter-spacing:.14em; text-transform:uppercase; color:#a9cbdb; }
+
+/* Gameplay buttons fade out/in while loading, in the stage intro and when dead. */
+body[data-scene="play"] .k,
+body[data-scene="play"] #bar [data-tap="KeyP"] { transition:opacity .3s ease, visibility 0s linear 0s, transform .08s, background .08s, filter .1s; }
+body[data-scene="play"]:not(.live) .k,
+body[data-scene="play"]:not(.live) #bar [data-tap="KeyP"] { opacity:0 !important; visibility:hidden !important; pointer-events:none !important; transition:opacity .3s ease, visibility 0s linear .3s; }
