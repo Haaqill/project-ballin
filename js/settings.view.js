@@ -182,7 +182,7 @@ export const VIEW_CONFIG = Object.freeze({
   }),
   // TLDR Rank, par times and result thresholds (read by RunStats).
   run: Object.freeze({
-    parTimes: Object.freeze([40, 50, 60, 75, 85, 95, 110, 125, 140, 170, 160, 175, 185, 195, 205, 215, 225, 235, 245, 290]),
+    parTimes: Object.freeze([40, 50, 60, 75, 85, 95, 110, 125, 140, 170, 160, 175, 185, 195, 205, 215, 225, 235, 245, 560]),
     defaultPar: 120,
     maxDeaths: 7,
     rankAMaxDeaths: 3,

@@ -61,6 +61,9 @@ export const UPDATERS = Object.freeze({
   Orbiter: playerBus,
   Meteor: playerBus,
   Seeker: enemyUpdate,
+  SlidePlatform: (e, c) => e.update(c.dt, c.player, c.game.bus, c.level),
+  JumpVanish: (e, c) => e.update(c.dt, c.player),
+  FlipBelt: (e, c) => e.update(c.dt, c.player, c.level),
 
   Jammer: (e, c) => e.update(c.dt, c.player),
   ShieldPickup: (e, c) => e.update(c.dt, c.player),

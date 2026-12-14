@@ -1,7 +1,7 @@
 // TLDR Builds single-path levels from level-design.mjs, writes JSON + JS modules.
 // Usage: node scripts/generate-levels.mjs
 import fs from "node:fs";
-import { LAYOUT, HAZARDS, LEVELS, NEEDS, TROLLS, ABILITY_HINTS, CHUNK_HINTS, FILLERS } from "./level-design.mjs";
+import { LAYOUT, HAZARDS, LEVELS, NEEDS, FINALE_END, TROLLS, MOVERS, ABILITY_HINTS, CHUNK_HINTS, FILLERS } from "./level-design.mjs";
 
 const T = LAYOUT.tile;
 const LEGEND = { ".": "empty", "#": "solid", "^": "spike", "~": "electric" };
@@ -307,6 +307,60 @@ const CHUNKS = {
     t.add("FakeCheckpoint", t.x, t.ground);
     t.push(8);
   },
+  // ---- moving stage: all pits are bottomless, slabs end flush with the floor ----
+  // slab slides when you jump near it; away (+) lands it flush right, toward (-) flush left
+  jumpShift(t, { rng, level }) {
+    const shift = level >= 14 && rng(2) ? -2 : 2;
+    t.push(2);
+    t.add("SlidePlatform", t.x + 2, t.ground, { widthTiles: 3, mode: "jump", shift, range: 3.5, speed: 300 });
+    t.push(7, null);
+    t.push(4);
+  },
+  jumpVanish(t) {
+    t.push(2);
+    t.add("JumpVanish", t.x + 1, t.ground, { widthTiles: 2 });
+    t.push(5, null);
+    t.push(4);
+  },
+  // stand on it and it drags you back to the start
+  stepSlip(t) {
+    t.push(2);
+    t.add("SlidePlatform", t.x + 2, t.ground, { widthTiles: 3, mode: "step", shift: -2, speed: 150, delay: 0.25 });
+    t.push(7, null);
+    t.push(4);
+  },
+  flipBelt(t, { level }) {
+    t.add("FlipBelt", t.x, t.ground, { widthTiles: 8, speed: -50 - Math.min(level, 20) });
+    t.push(8);
+    t.push(3, null);
+    t.push(4);
+  },
+  // slides away, waits, then slides back
+  doubleCross(t) {
+    t.push(2);
+    t.add("SlidePlatform", t.x + 2, t.ground, { widthTiles: 3, mode: "jump", shift: 2, then: -2, thenDelay: 0.9, range: 3.5, speed: 300 });
+    t.push(7, null);
+    t.push(4);
+  },
+  // a ferry that starts slow, then speeds up halfway
+  ferryRush(t) {
+    t.add("SlidePlatform", t.x, t.ground, { widthTiles: 3, mode: "step", shift: 12, speed: 60, delay: 0.5, rush: true });
+    t.push(15, null);
+    t.push(4);
+  },
+  shiftStairs(t) {
+    for (const shift of [2, -2, 2]) {
+      t.push(2);
+      t.add("SlidePlatform", t.x + 2, t.ground, { widthTiles: 3, mode: "jump", shift, range: 3.5, speed: 300 });
+      t.push(7, null);
+    }
+    t.push(4);
+  },
+  gauntletHop(t) {
+    CHUNKS.jumpVanish(t);
+    CHUNKS.jumpShift(t, { rng: () => 0, level: 0 });
+    CHUNKS.stepSlip(t);
+  },
   gap(t, { rng, gap }) {
     t.push(2 + rng(gap - 1), null);
     t.push(3);
@@ -388,7 +442,11 @@ function buildLevel(design, index) {
   const pool = LEVELS.slice(0, index + 1).flatMap((level) => level.intro).filter((kind) => canBeat(kind, design.abilities));
   const style = design.style ?? {};
   const trollRng = makeRng(index * 104729 + 3);
-  let trollsLeft = TROLLS.perLevel.base + Math.floor(index / TROLLS.perLevel.every);
+  const moveRng = makeRng(index * 15485863 + 11);
+  let movesLeft = style.moveCap ?? (index >= MOVERS.from ? MOVERS.cap.base + Math.floor((index - MOVERS.from) / MOVERS.cap.every) : 0);
+  let trollsLeft = style.trollCap ?? TROLLS.perLevel.base + Math.floor(index / TROLLS.perLevel.every);
+  const trollChance = style.trollChance ?? TROLLS.chance;
+  const moveChance = style.moveChance ?? MOVERS.chance.base + (index - MOVERS.from) * MOVERS.chance.perLevel;
   const track = makeTrack();
 
   track.add("PlayerStart", 2, track.ground);
@@ -396,8 +454,24 @@ function buildLevel(design, index) {
   if (hints) track.add("Terminal", 4, track.ground, { text: hints });
   track.push(LAYOUT.startWidth);
 
-  const plan = planChunks(design, pool, rng);
-  const chipTotal = LAYOUT.chips + Math.floor(index / 7);
+  let plan = planChunks(design, pool, rng);
+  if (design.finale) {
+    const core = [...new Set(LEVELS.flatMap((l) => l.intro))].filter((k) => canBeat(k, design.abilities));
+    const specials = [...MOVERS.pool.map((m) => m.kind), ...TROLLS.pool.map((b) => b.kind)];
+    const wild = [...core, ...specials];
+    const body = [];
+    core.forEach((kind, n) => {
+      body.push(kind);
+      if (n % 3 === 2 && specials.length) body.push(specials.shift());
+    });
+    body.push(...specials);
+    while (body.length < design.chunks - FINALE_END.length) {
+      const options = wild.filter((k) => k !== body.at(-1));
+      body.push(options[moveRng(options.length)]);
+    }
+    plan = [...body, ...FINALE_END];
+  }
+  const chipTotal = style.chips ?? LAYOUT.chips + Math.floor(index / 7);
   const chipEvery = Math.floor(plan.length / chipTotal);
   let chips = 0;
   const darkStart = index >= LAYOUT.dark.fromLevel ? Math.floor(plan.length * LAYOUT.dark.at) : -1;
@@ -424,9 +498,14 @@ function buildLevel(design, index) {
     track.push(LAYOUT.leadIn);
     CHUNKS[kind](track, { rng, gap: design.gap, level: index + 1 });
     const bait = TROLLS.pool.filter((b) => b.from <= index);
-    if (index >= TROLLS.from && trollsLeft > 0 && i >= 2 && i < plan.length - 2 && bait.length && trollRng(100) < TROLLS.chance) {
+    if (index >= TROLLS.from && trollsLeft > 0 && i >= 2 && i < plan.length - 2 && bait.length && trollRng(100) < trollChance) {
       CHUNKS[bait[trollRng(bait.length)].kind](track, { rng: trollRng, gap: design.gap, level: index + 1 });
       trollsLeft -= 1;
+    }
+    const movers = MOVERS.pool.filter((m) => m.from <= index);
+    if (movesLeft > 0 && i >= 2 && i < plan.length - 2 && moveRng(100) < moveChance) {
+      CHUNKS[movers[moveRng(movers.length)].kind](track, { rng: moveRng, gap: design.gap, level: index + 1 });
+      movesLeft -= 1;
     }
     if (rng(100) < FILLERS.chance.base + index * FILLERS.chance.perLevel) {
       const fillers = FILLERS.pool.filter((f) => f.from <= index && canBeat(f.kind, design.abilities));
@@ -443,7 +522,7 @@ function buildLevel(design, index) {
   track.push(LAYOUT.endWidth);
 
   const level = {
-    meta: { ...previous.meta, version: 8, abilities: design.abilities },
+    meta: { ...previous.meta, ...(design.name && { name: design.name }), version: 8, abilities: design.abilities },
     size: { w: track.x, h: LAYOUT.height },
     tiles: { legend: LEGEND, rows: track.serialize({ spiked: index >= LAYOUT.ceiling.spikeFromLevel, rng, style }) },
     entities: track.entities,

@@ -29,6 +29,7 @@ import { DarkZone, Lamp } from "./LightEntities.js";
 import { ModeZone } from "./ModeZone.js";
 import { HiddenBlock, PopSpike, Dropper, FakeFloor, FakeChip, FakeCheckpoint, FakeGoal, RunGoal, Chaser } from "./Trolls.js";
 import { Piston, Orbiter, Seeker, Meteor } from "./Gimmicks.js";
+import { SlidePlatform, JumpVanish, FlipBelt } from "./MovingStage.js";
 import { FakeWall, Conveyor, BlinkBlock, Crystal, Lava } from "./CaveGimmicks.js";
 
 export const ENTITY_REGISTRY = Object.freeze({
@@ -79,6 +80,9 @@ export const ENTITY_REGISTRY = Object.freeze({
   Orbiter,
   Seeker,
   Meteor,
+  SlidePlatform,
+  JumpVanish,
+  FlipBelt,
 });
 
 export function createEntity(data) {

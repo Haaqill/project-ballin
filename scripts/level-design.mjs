@@ -62,10 +62,14 @@ export const LEVELS = Object.freeze([
   { name: "Wormhole", theme: "void", intro: [], chunks: 24, gap: 5, abilities: ["doublejump", "glide", "dash", "walljump", "slam", "rebound", "focus"], style: { headroom: 7, spikeEvery: 3, dark: 5 } },
   { name: "Blink And Burn", theme: "overdrive", intro: [], chunks: 25, gap: 5, abilities: ["doublejump", "glide", "dash", "walljump", "slam", "rebound", "focus"], style: { headroom: 9, spikeEvery: 3, shieldEvery: 5 } },
   { name: "Gauntlet", theme: "sunset", intro: [], chunks: 26, gap: 5, abilities: ["doublejump", "glide", "dash", "walljump", "slam", "rebound", "focus"], style: { headroom: 8, spikeEvery: 3, dark: 5, shieldEvery: 4 } },
-  { name: "Graduation Day", theme: "overdrive", intro: [], chunks: 28, gap: 5, abilities: ["doublejump", "glide", "dash", "walljump", "slam", "rebound", "focus"], style: { headroom: 8, spikeEvery: 3, dark: 5, shieldEvery: 4 } },
+  // 20 = final boss: every chunk from levels 1-19, every mover and every trap, then a hard closing cluster
+  { name: "Final Boss", theme: "overdrive", finale: true, intro: [], chunks: 58, gap: 5, abilities: ["doublejump", "glide", "dash", "walljump", "slam", "rebound", "focus"], style: { headroom: 8, spikeEvery: 3, dark: 7, shieldEvery: 3, chips: 8, trollChance: 30, trollCap: 9, moveChance: 32, moveCap: 12 } },
 ]);
 
 // A chunk only enters the mix when the level's loadout can beat it.
+// Closing cluster of the finale, hardest hazards back to back.
+export const FINALE_END = Object.freeze(["piston", "orbiter", "meteor", "seeker"]);
+
 export const NEEDS = Object.freeze({
   crystalGap: ["dash"],
   reboundLedge: ["slam", "rebound"],
@@ -106,6 +110,24 @@ export const TROLLS = Object.freeze({
     { kind: "baitCheckpoint", from: 5 },
   ],
   fakeGoalFrom: 4, // fake exit before the real one on every third level from here
+});
+
+// Moving stage (cat-Mario style): floors that shift, vanish or flip when you jump or step.
+// Starts at level 11 with one gentle kind and widens every level; own rng.
+export const MOVERS = Object.freeze({
+  from: 10, // level index
+  chance: { base: 12, perLevel: 2 }, // percent per chunk
+  cap: { base: 1, every: 2 }, // per level = base + floor((index - from) / every)
+  pool: [
+    { kind: "jumpShift", from: 10 },
+    { kind: "jumpVanish", from: 11 },
+    { kind: "stepSlip", from: 12 },
+    { kind: "flipBelt", from: 13 },
+    { kind: "doubleCross", from: 15 },
+    { kind: "ferryRush", from: 16 },
+    { kind: "shiftStairs", from: 17 },
+    { kind: "gauntletHop", from: 18 },
+  ],
 });
 
 export const ABILITY_HINTS = Object.freeze({
