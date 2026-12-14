@@ -237,3 +237,6 @@ body[data-scene="play"]:not(.live) #bar [data-tap="KeyP"] { opacity:0 !important
 
 /* Result card stays invisible until it is filled in, so no stale score panel flashes. */
 #result.show:not(.ready) { visibility:hidden !important; }
+
+/* Opacity 0 removes the gameplay buttons, so hidden ones cannot catch clicks or drags. */
+body.nopad .k { display:none !important; }

@@ -65,7 +65,7 @@ export default {
       "x": 64,
       "y": 288,
       "props": {
-        "text": "Hold Jump to glide. F to dash. Jump off walls. S in air: slam. Slam onto ground: rebound up. Hold C: slow time."
+        "text": "Hold Jump to glide. Shift to dash. Jump off walls. S in air: slam. Slam onto ground: rebound up. Hold C: slow time."
       }
     },
     {

@@ -64,7 +64,7 @@ export default {
       "x": 64,
       "y": 288,
       "props": {
-        "text": "Jump again mid-air. F to dash. S in air: slam. Slam onto ground: rebound up. Hold C: slow time."
+        "text": "Jump again mid-air. Shift to dash. S in air: slam. Slam onto ground: rebound up. Hold C: slow time."
       }
     },
     {

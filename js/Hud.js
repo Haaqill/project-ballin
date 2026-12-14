@@ -68,10 +68,11 @@ export class Hud {
     this.title = null;
     this.lastCombo = 0;
     this.kit.reset();
+    this.hints.reset();
   }
 
   // TLDR Draw top bar, transform warning and terminal text box.
-  render(ctx, { player, terminalText = null, screen = { x: 0, top: 0, bottom: 0 }, stats = null, level = null }) {
+  render(ctx, { player, terminalText = null, screen = { x: 0, top: 0, bottom: 0 }, stats = null, level = null, showHints = true }) {
     const cfg = CONFIG.hud;
     const width = CONFIG.display.width;
     ctx.save();
@@ -79,7 +80,7 @@ export class Hud {
 
     if (stats && player && level) {
       this.kit.render(ctx, { player, stats, level, screen, chipsText: TEXT.hud.chips(this.collectedIds.size, this.totalCollectibles) });
-      this.hints.render(ctx, screen.x, screen.top);
+      if (showHints) this.hints.render(ctx, screen.x, screen.top);
     }
     if (player?.transformFeedbackTimer > 0) {
       ctx.fillStyle = PALETTE.warn;
@@ -136,14 +137,24 @@ export class Hud {
     const boxW = Math.min(cfg.boxMaxWidth, width - cfg.boxSidePad);
     const boxX = (width - boxW) / 2;
     const boxY = cfg.boxTopY; // always up top, clear of the thumb buttons
+    ctx.font = cfg.font;
+    // Wrap to the box width; the box grows by one line height per extra line.
+    const lines = [""];
+    for (const word of text.split(" ")) {
+      const last = lines[lines.length - 1];
+      const joined = last ? `${last} ${word}` : word;
+      if (last && ctx.measureText(joined).width > boxW - 16) lines.push(word);
+      else lines[lines.length - 1] = joined;
+    }
+    const lineHeight = 10;
+    const boxH = cfg.boxHeight + (lines.length - 1) * lineHeight;
     ctx.fillStyle = PALETTE.hudBox;
-    ctx.fillRect(boxX, boxY, boxW, cfg.boxHeight);
+    ctx.fillRect(boxX, boxY, boxW, boxH);
     ctx.strokeStyle = PALETTE.cyan;
-    ctx.strokeRect(boxX, boxY, boxW, cfg.boxHeight);
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
     ctx.fillStyle = PALETTE.white;
     ctx.textAlign = "center";
-    ctx.font = cfg.font;
-    ctx.fillText(text, width / 2, boxY + cfg.boxTextY);
+    lines.forEach((line, i) => ctx.fillText(line, width / 2, boxY + cfg.boxTextY + i * lineHeight));
   }
 
   destroy() {

@@ -1,7 +1,7 @@
 // TLDR All player-facing text (HUD, menus, errors). Edit here to retext or localize.
 export const TEXT = Object.freeze({
   hud: Object.freeze({
-    controls: (muted) => `A/D:Move Space:Jump Q/Shift:Orb E:Use R:Restart P:Pause M:${muted ? "Muted" : "Audio"}`,
+    controls: (muted) => `A/D:Move Space:Jump Q:Orb Shift:Dash E:Use R:Restart P:Pause M:${muted ? "Muted" : "Audio"}`,
     modeOrb: "ORB",
     modeBiped: "BIPED",
     combo: (n) => ` | COMBO x${n}`,

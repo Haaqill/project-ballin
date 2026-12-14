@@ -21,6 +21,7 @@ export function mountOverlay(game) {
     document.documentElement.style.setProperty("--op", prefs.opacity / 100);
     document.documentElement.style.setProperty("--scale", prefs.size / 100);
     body.classList.toggle("swap", prefs.swap);
+    body.classList.toggle("nopad", prefs.opacity === 0);
     body.classList.toggle("fill", prefs.fill);
     FX.motionBlur.enabled = prefs.mblur;
     FX.chromatic.enabled = prefs.chroma;
@@ -145,7 +146,7 @@ export function mountOverlay(game) {
   document.addEventListener("contextmenu", (e) => e.preventDefault());
 
   // Keyboard lights up the matching button.
-  const ALIAS = { ArrowLeft: "KeyA", ArrowRight: "KeyD", KeyW: "Space", ArrowDown: "KeyS", ShiftLeft: "KeyQ", ShiftRight: "KeyQ", KeyJ: "KeyF", Enter: "Space" };
+  const ALIAS = { ArrowLeft: "KeyA", ArrowRight: "KeyD", KeyW: "Space", ArrowDown: "KeyS", ShiftRight: "ShiftLeft", Enter: "Space" };
   const light = (e, on) => {
     if (!e.isTrusted) return;
     let code = ALIAS[e.code] ?? e.code;

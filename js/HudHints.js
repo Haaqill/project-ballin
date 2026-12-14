@@ -1,5 +1,6 @@
 // TLDR Floating key-cap tooltip above the player. Each hint retires once performed.
 import { HINTS } from "./hintDefs.js";
+import { CONFIG } from "./settings.js";
 import { HINT } from "./uiConfig.js";
 import { Reveal } from "./Reveal.js";
 
@@ -10,12 +11,26 @@ export class HudHints {
     this.reveal = new Reveal();
     this.current = null;
     this.clock = 0;
+    this.doneThisLife = new Set();
+  }
+
+  // Call on level load and respawn.
+  reset() {
+    this.doneThisLife.clear();
+    this.current = null;
+    this.reveal.value = 0;
   }
 
   update(dt, state) {
     this.clock += dt;
-    for (const hint of HINTS) if (hint.done(state)) learned.add(hint.id);
-    const next = HINTS.find((hint) => !learned.has(hint.id) && hint.when(state)) ?? null;
+    const levelId = state.level.meta?.id;
+    const retired = (hint) => (hint.intro === levelId ? this.doneThisLife : learned).has(hint.id);
+    for (const hint of HINTS) {
+      if (!hint.done(state)) continue;
+      learned.add(hint.id);
+      this.doneThisLife.add(hint.id);
+    }
+    const next = HINTS.find((hint) => !retired(hint) && hint.when(state)) ?? null;
     if (next && next !== this.current) {
       this.current = next;
       this.reveal.value = 0;
@@ -32,7 +47,7 @@ export class HudHints {
       ctx.textAlign = "left";
       const keyWidth = ctx.measureText(key).width + HINT.pad * 2;
       const width = keyWidth + ctx.measureText(text).width + HINT.pad * 2;
-      const left = Math.round(x - width / 2);
+      const left = Math.round(Math.max(2, Math.min(x - width / 2, CONFIG.display.width - width - 2)));
       ctx.fillStyle = HINT.back;
       ctx.fillRect(left, top, width, HINT.height);
       ctx.fillStyle = HINT.keyColor;

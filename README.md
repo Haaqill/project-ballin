@@ -28,7 +28,7 @@ Phase 2 includes tilemap loading and Biped movement:
 
 Phase 3 Orb controls:
 
-- Press **Q** or **Shift** to transform.
+- Press **Q** to transform and **Shift** to dash.
 - In Orb mode, hold the left mouse button and pull back to aim.
 - Release the left mouse button to launch.
 - Orb moves by slingshot momentum, gravity, restitution, and rolling friction.
@@ -54,3 +54,5 @@ Create the ZIP with `index.html` at its root and include the complete `assets/`,
 ## Mobile and desktop controls
 
 On-screen buttons work with touch and mouse and light up with the keyboard. Open settings with the gear or **O** to set opacity, size, side swap, vibration and effects. Drag on the game screen to aim the Orb.
+
+Before zipping, run `node scripts/stamp-version.mjs` so players do not get old cached files.

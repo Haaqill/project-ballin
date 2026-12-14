@@ -247,6 +247,9 @@ export class PlayScene {
     if (this.intro < 4) {
       this.intro = input.wasPressed("jump") ? 4 : this.intro + dt;
       const cam = this.game.camera;
+      // The camera is shared between levels: drop any zoom left over from the last run or death.
+      cam.zoom = 1;
+      cam.punchZ = cam.trauma = cam.roll = cam.deathRoll = 0;
       const t = Math.max(0, Math.min(1, (this.intro - 0.5) / 3));
       const exit = this.level.dynamicEntities.find((e) => e.type === "Goal" || e.type === "RunGoal");
       const clamp = (v, max) => Math.max(0, Math.min(max, v));
@@ -456,6 +459,7 @@ export class PlayScene {
     this.deathCause = null;
     this.player.dashTimer = 0;
     for (const entity of this.level.dynamicEntities) entity.reset?.(this.player.checkpoint);
+    this.hud.hints.reset();
     this.game.bus.emit("player:respawned");
   }
 
@@ -535,6 +539,8 @@ export class PlayScene {
       ctx.restore();
     }
     this.hud.render(ctx, {
+      // Guides wait until the character is actually visible.
+      showHints: this.intro >= 4 && this.fade < 0.1 && this.deathTimer <= 0 && !this.respawning && !this.player?.dead,
       player: this.player,
       terminalText: this.activeTerminalText,
       stats: this.stats,

@@ -133,7 +133,7 @@ export const MOVERS = Object.freeze({
 export const ABILITY_HINTS = Object.freeze({
   doublejump: "Jump again mid-air.",
   glide: "Hold Jump to glide.",
-  dash: "F to dash.",
+  dash: "Shift to dash.",
   walljump: "Jump off walls.",
   slam: "S in air: slam.",
   focus: "Hold C: slow time.",
