@@ -6,7 +6,11 @@ export const FX = Object.freeze({
   outline: { enabled: true, color: "#ffffff", blur: 1 },
   bloom: { enabled: true, scale: 0.25, blur: 2, alpha: 0.07, threshold: "brightness(0.6) contrast(3)" },
   // feedback trail: each frame keeps part of the last one
-  motionBlur: { enabled: false, minSpeed: 60, maxSpeed: 320, maxAlpha: 0.6 },
+  motionBlur: { enabled: true, minSpeed: 90, maxSpeed: 340, maxAlpha: 0.32 },
+  // colour fringing, only near the screen edges (offset in canvas px)
+  chromatic: { enabled: true, offset: 1.2, inner: 0.55, alpha: 0.55 },
+  // lens dirt: smudges and specks that only show near bright light sources
+  dirt: { enabled: true, alpha: 0.55, blobs: 46, specks: 220 },
   vignette: { enabled: true, inner: 0.4, alpha: 0.3 },
 });
 

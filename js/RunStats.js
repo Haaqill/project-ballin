@@ -14,10 +14,35 @@ export class RunStats {
     this.deaths = 0;
     this.kills = 0;
     this.bestCombo = 0;
+    this.score = 0;
+    this.stuntScore = 0;
+    this.chain = 0;
+    this.chainTime = 0;
+    this.bestChain = 0;
   }
 
   tick(dt) {
     this.time += dt;
+    this.chainTime = Math.max(0, this.chainTime - dt);
+    if (this.chainTime === 0) this.chain = 0;
+  }
+
+  // TLDR Plain points (chips). Not part of the stunt chain.
+  addPoints(points) {
+    this.score += points;
+  }
+
+  // TLDR Stunt: points times a chain multiplier (x1..x5). Another stunt within chainWindow keeps the chain alive.
+  addStunt(label, base) {
+    const r = CONFIG.run;
+    this.chain = this.chainTime > 0 ? this.chain + 1 : 1;
+    this.chainTime = r.chainWindow;
+    this.bestChain = Math.max(this.bestChain, this.chain);
+    const mult = Math.min(r.maxMultiplier, this.chain);
+    const points = base * mult;
+    this.score += points;
+    this.stuntScore += points;
+    return { label, points, mult, chain: this.chain };
   }
 
   addDeath() {
@@ -63,4 +88,18 @@ export const betterRank = (a, b) => (rankValue(a) >= rankValue(b) ? a : b);
 export function shareText({ levelIndex, levelName, rank, time, deaths, chips, totalChips }) {
   const name = levelName ? ` ${levelName}` : "";
   return `UNIT-B | Level ${levelIndex + 1}${name} | Rank ${rank} | ${formatTime(time)} | ${deaths} deaths | chips ${chips}/${totalChips}`;
+}
+
+// TLDR End-of-level bonuses added on top of the running score: { total, bonuses: [{ label, value }] }.
+export function finalScore({ score, stuntScore = 0, chips, totalChips, deaths, time, par }) {
+  const r = CONFIG.run;
+  const bonuses = [];
+  const timeBonus = Math.max(0, Math.round((par - time) * r.timeBonusPerSecond));
+  if (timeBonus > 0) bonuses.push({ label: "Speed bonus", value: timeBonus });
+  if (deaths === 0) bonuses.push({ label: "Flawless", value: r.flawlessBonus });
+  if (totalChips > 0 && chips >= totalChips) bonuses.push({ label: "All chips", value: r.allChipsBonus });
+  const deathPenalty = deaths * r.deathPenalty;
+  const bonusTotal = bonuses.reduce((sum, b) => sum + b.value, 0);
+  const total = Math.max(0, score + bonusTotal - deathPenalty);
+  return { total, bonuses, stuntScore, deathPenalty };
 }

@@ -22,9 +22,19 @@ export function penetrationInto(p, tileX, tileY) {
 export function findTileDeath(player, level) {
   const size = CONFIG.physics.tileSize;
   const { left, right, top, bottom } = aabbTileBounds(player);
-  for (let ty = top; ty <= bottom; ty += 1) {
+  const feet = player.y + player.height;
+  // TLDR Look 1px below too: a spike read as "solid" can be stood on.
+  for (let ty = top; ty <= Math.floor((feet + 1) / size); ty += 1) {
     for (let tx = left; tx <= right; tx += 1) {
       const tile = level.getTile(tx, ty);
+      const raw = level.legend[level.rows[ty]?.[tx]];
+      // A block partly over a spike makes getTile say "solid". Only the real block is safe.
+      if (raw === "spike" && tile === "solid") {
+        const onBlock = level.blockers.some((b) => b.isSolid?.() !== false
+          && player.x < b.x + b.width && player.x + player.width > b.x && Math.abs(feet - b.y) < 2);
+        if (!onBlock) return { cause: "hazard", respawned: false, hazard: raw };
+      }
+      if (ty > bottom) continue;
       if (tile === "spike" || tile === "electric") return { cause: "hazard", respawned: false, hazard: tile };
       if (tile === "solid" && penetrationInto(player, tx * size, ty * size) > CONFIG.physics.crushTolerance) {
         return { cause: "crush", respawned: false };

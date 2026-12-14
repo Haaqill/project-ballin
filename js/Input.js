@@ -35,10 +35,13 @@ export class Input {
       this.releasedKeys.add(event.code);
       if (this.isBound(event.code)) event.preventDefault();
     };
+    this.pointerId = null;
     this.onMouseMove = (event) => {
+      if (this.pointerId !== null && event.pointerId !== this.pointerId) return;
       updateMousePos(event);
     };
     this.onMouseDown = (event) => {
+      if (this.pointerId !== null && event.pointerId !== this.pointerId) return;
       updateMousePos(event);
       if (event.button === 2) {
         this.mouse.rightPressed = true;
@@ -52,9 +55,12 @@ export class Input {
         this.mouse.pressed = true;
       }
       this.mouse.down = true;
+      this.pointerId = event.pointerId ?? null;
       event.preventDefault();
     };
     this.onMouseUp = (event) => {
+      if (this.pointerId !== null && event.pointerId !== this.pointerId) return;
+      this.pointerId = null;
       updateMousePos(event);
       if (event.button !== 0) {
         return;
@@ -72,16 +78,18 @@ export class Input {
     this.onBlur = () => {
       this.heldKeys.clear();
       this.mouse.down = false;
+      this.pointerId = null;
     };
     this.window = documentRef.defaultView ?? null;
     this.window?.addEventListener("blur", this.onBlur);
 
     this.document.addEventListener("keydown", this.onKeyDown);
     this.document.addEventListener("keyup", this.onKeyUp);
-    this.canvas.addEventListener("mousemove", this.onMouseMove);
-    this.canvas.addEventListener("mousedown", this.onMouseDown);
+    this.document.addEventListener("pointercancel", this.onBlur);
+    this.document.addEventListener("pointermove", this.onMouseMove);
+    this.canvas.addEventListener("pointerdown", this.onMouseDown);
     this.canvas.addEventListener("contextmenu", this.onContextMenu);
-    this.document.addEventListener("mouseup", this.onMouseUp);
+    this.document.addEventListener("pointerup", this.onMouseUp);
   }
 
   isBound(code) {
@@ -123,9 +131,10 @@ export class Input {
     this.window?.removeEventListener("blur", this.onBlur);
     this.document.removeEventListener("keydown", this.onKeyDown);
     this.document.removeEventListener("keyup", this.onKeyUp);
-    this.canvas.removeEventListener("mousemove", this.onMouseMove);
-    this.canvas.removeEventListener("mousedown", this.onMouseDown);
+    this.document.removeEventListener("pointercancel", this.onBlur);
+    this.document.removeEventListener("pointermove", this.onMouseMove);
+    this.canvas.removeEventListener("pointerdown", this.onMouseDown);
     this.canvas.removeEventListener("contextmenu", this.onContextMenu);
-    this.document.removeEventListener("mouseup", this.onMouseUp);
+    this.document.removeEventListener("pointerup", this.onMouseUp);
   }
 }

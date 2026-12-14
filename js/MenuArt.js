@@ -24,11 +24,60 @@ function drawActor(ctx, actor, time) {
   ctx.restore();
 }
 
+function drawFactory(ctx, time, width, floor) {
+  const box = (color, x, y, w, h, alpha = 1) => {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  };
+  ctx.save();
+  // Skyline with blinking windows.
+  for (let i = 0; i < 14; i += 1) {
+    const x = i * 36 - 6;
+    const h = 55 + ((i * 47) % 80);
+    box("#141c30", x, floor - h, 32, h);
+    for (let row = 0; row < (h - 12) / 14; row += 1) {
+      for (let col = 0; col < 3; col += 1) {
+        if ((i * 7 + row * 3 + col + Math.floor(time / 2)) % 5 === 0) box("#ffd23f", x + 5 + col * 9, floor - h + 7 + row * 14, 3, 4, 0.35);
+      }
+    }
+  }
+  // Girders and swinging lamps.
+  for (const x of [58, 414]) {
+    box("#2c3b4a", x - 4, 0, 8, floor, 0.55);
+    for (let y = 6; y < floor; y += 22) box("#3d5566", x - 7, y, 14, 3, 0.55);
+  }
+  for (const x of [112, 368]) {
+    const sway = Math.sin(time * 1.2 + x) * 5;
+    box("#56697a", x + sway / 2, 0, 1, 44);
+    box("#ff8a30", x - 7 + sway, 44, 15, 5);
+    ctx.globalAlpha = 0.08;
+    ctx.fillStyle = "#ffd23f";
+    ctx.beginPath();
+    ctx.moveTo(x + sway, 49);
+    ctx.lineTo(x - 36 + sway * 2, floor);
+    ctx.lineTo(x + 36 + sway * 2, floor);
+    ctx.fill();
+  }
+  // Ledges, hovering chips and rising sparks.
+  for (const [x, y] of [[20, 138], [414, 118]]) {
+    box("#56697a", x, y, 48, 8);
+    box("#35d0ff", x, y, 48, 2);
+    box("#ffd23f", x + 21, y - 15 + Math.sin(time * 3 + x) * 3, 6, 6);
+  }
+  for (let i = 0; i < 28; i += 1) {
+    const y = floor - ((time * (8 + (i % 5) * 4) + i * 41) % floor);
+    box(i % 3 ? "#35d0ff" : "#ff8a30", (i * 73) % width, y, 2, 2, 0.45);
+  }
+  ctx.restore();
+}
+
 export function renderMenuStage(ctx, time) {
   const m = CONFIG.ui.menu;
   const { width, height } = CONFIG.display;
   const top = floorY();
   fillBackground(ctx);
+  drawFactory(ctx, time, width, top);
   ctx.fillStyle = PALETTE.menuFloor;
   ctx.fillRect(0, top, width, height - top);
   ctx.fillStyle = PALETTE.menuMachine;

@@ -51,8 +51,10 @@ export class GameOverScene {
     this.messageTimer = Math.max(0, this.messageTimer - dt);
     if (this.leaving || this.age < r.lockTime) return;
     const input = this.game.input;
+    // When the on-screen card is up its buttons send keys; a click on one must not also count as a canvas click.
+    const click = !this.domCard && input.mouse.pressed;
     if (!this.won) {
-      const retry = input.wasPressed("reload") || input.wasPressed("jump") || input.wasPressed("confirm") || input.mouse.pressed;
+      const retry = input.wasPressed("reload") || input.wasPressed("jump") || input.wasPressed("confirm") || click;
       if (!retry && !input.wasPressed("back")) return;
       this.leaving = true;
       cue(this.game, retry ? "start" : "back");
@@ -70,7 +72,13 @@ export class GameOverScene {
       openScene(this.game, "play", this.levelIndex);
       return;
     }
-    if (input.wasPressed("jump") || input.wasPressed("confirm") || input.mouse.pressed) {
+    if (input.wasPressed("back")) {
+      this.leaving = true;
+      cue(this.game, "back");
+      openScene(this.game, "menu");
+      return;
+    }
+    if (input.wasPressed("jump") || input.wasPressed("confirm") || click) {
       this.leaving = true;
       cue(this.game, "confirm");
       if (this.nextIndex !== null && this.nextIndex !== undefined) openScene(this.game, "play", this.nextIndex);
@@ -102,6 +110,9 @@ export class GameOverScene {
   }
 
   render(ctx) {
+    // The result card is drawn by the DOM (overlay.js).
+    fillBackground(ctx, true);
+    if (this.domCard) return;
     if (!this.stats) {
       this.renderPlain(ctx);
       return;
@@ -148,6 +159,7 @@ export class GameOverScene {
 
   rows() {
     const s = this.stats;
+    const sc = s.scoring;
     const out = [];
     out.push({
       label: TEXT.results.time,
@@ -163,6 +175,14 @@ export class GameOverScene {
     });
     out.push({ label: TEXT.results.combo, value: `x${s.combo}` });
     out.push({ label: TEXT.results.kills, value: String(s.kills) });
+    if (sc) {
+      out.push({ label: "Chips score", value: `+${sc.chipScore}` });
+      out.push({ label: `Stunt bonus${sc.bestChain > 1 ? ` (best chain x${Math.min(CONFIG.run.maxMultiplier, sc.bestChain)})` : ""}`, value: `+${sc.stuntScore}`, color: PALETTE.orange });
+      for (const bonus of sc.bonuses) out.push({ label: bonus.label, value: `+${bonus.value}`, color: PALETTE.green });
+      if (sc.deathPenalty) out.push({ label: "Death penalty", value: `-${sc.deathPenalty}`, color: PALETTE.warn });
+      const best = this.previous?.score;
+      out.push({ label: "TOTAL SCORE", value: String(s.score), color: PALETTE.gold, note: best !== undefined && s.score > best ? "NEW BEST!" : best !== undefined ? `best ${best}` : "" });
+    }
     return out;
   }
 

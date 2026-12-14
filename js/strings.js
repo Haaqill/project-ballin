@@ -73,6 +73,7 @@ export const TEXT = Object.freeze({
   }),
   credits: Object.freeze({
     title: "CREDITS",
+    subtitle: "MADE BY THE TEAM",
     idLabel: "NRP",
     back: "BACK",
     prev: "<",

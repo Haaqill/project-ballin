@@ -161,7 +161,20 @@ export class Level {
         const px = x * this.tileSize;
         const py = y * this.tileSize;
         const sprite = Sprites.get(`tile_${typeName}`);
-        if (sprite) {
+        if (typeName === "spike") {
+          // Spikes grow out of whatever they are attached to: floor, ceiling, then walls.
+          const solid = (dx, dy) => this.getTile(x + dx, y + dy) === "solid";
+          const turn = y + 1 >= this.size.h || solid(0, 1) ? 0 : solid(0, -1) ? 2 : solid(-1, 0) ? 1 : solid(1, 0) ? 3 : 0;
+          ctx.save();
+          ctx.translate(px + this.tileSize / 2, py + this.tileSize / 2);
+          ctx.rotate((turn * Math.PI) / 2);
+          if (sprite) ctx.drawImage(sprite, -this.tileSize / 2, -this.tileSize / 2);
+          else {
+            ctx.fillStyle = FALLBACK_TILE_COLOR.spike;
+            ctx.fillRect(-this.tileSize / 2, 0, this.tileSize, this.tileSize / 2);
+          }
+          ctx.restore();
+        } else if (sprite) {
           ctx.drawImage(sprite, px, py);
         } else {
           ctx.fillStyle = FALLBACK_TILE_COLOR[typeName] ?? PALETTE.steelTile;

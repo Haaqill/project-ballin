@@ -50,3 +50,7 @@ node scripts/build-level-modules.mjs
 ```
 
 Create the ZIP with `index.html` at its root and include the complete `assets/`, `css/`, and `js/` directories. The game loads level data from JavaScript modules at runtime instead of requesting `.json` files, avoiding hosts that deny JSON requests with HTTP 403.
+
+## Mobile and desktop controls
+
+On-screen buttons work with touch and mouse and light up with the keyboard. Open settings with the gear or **O** to set opacity, size, side swap, vibration and effects. Drag on the game screen to aim the Orb.

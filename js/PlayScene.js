@@ -5,7 +5,7 @@ import { Player } from "./Player.js";
 import { DebugOverlay } from "./DebugOverlay.js";
 import { Particles } from "./Particles.js";
 import { Hud } from "./Hud.js";
-import { RunStats, computeRank, parTimeFor } from "./RunStats.js";
+import { RunStats, computeRank, parTimeFor, finalScore } from "./RunStats.js";
 import { PlayEffects } from "./PlayEffects.js";
 import { updateEntities } from "./EntityUpdater.js";
 import { findTileDeath, penetrationInto } from "./TileHazards.js";
@@ -60,14 +60,26 @@ export class PlayScene {
         this.stats.time += CONFIG.orb.launchTimePenalty;
         this.hud.pushToast(TEXT.hud.toastSling(CONFIG.orb.launchTimePenalty), CONFIG.theme.warehouse.playerAccent);
       }),
-      game.bus.on("enemy:defeated", () => this.stats.addKill()),
+      game.bus.on("enemy:defeated", () => { this.stats.addKill(); this.stunt("TAKEDOWN", "takedown"); }),
+      game.bus.on("collectible:collected", () => this.stats.addPoints(CONFIG.run.chipPoints)),
+      game.bus.on("pad:bounced", () => this.stunt("BOUNCE", "bounce")),
+      game.bus.on("panel:broken", () => this.stunt("SMASH", "smash")),
+      game.bus.on("teleport:used", () => this.stunt("WARP", "warp")),
+      game.bus.on("orb:impact", ({ speed = 0 } = {}) => { if (speed > 150) this.stunt("ORB STRIKE", "impact"); }),
       game.bus.on("player:died", (payload) => this.handleDeath(payload.cause ?? "unknown")),
       game.bus.on("player:died:accepted", () => {
         this.marks.push([this.player.x, this.player.y]);
         const { taunts } = TEXT.hud;
         this.hud.pushToast(taunts[this.stats.deaths % taunts.length], "#ffffff");
       }),
-      game.bus.on("goal:reached", () => this.onGoalReached()),
+      game.bus.on("goal:reached", () => { game.camera.punch(0.12); this.onGoalReached(); }),
+      game.bus.on("player:died:accepted", () => { game.camera.addTrauma(0.8); game.camera.punch(0.1); }),
+      game.bus.on("orb:launched", () => { game.camera.punch(-0.05); game.camera.addTrauma(0.12); }),
+      game.bus.on("orb:impact", ({ speed = 0 } = {}) => { game.camera.addTrauma(Math.min(0.55, speed / 650)); game.camera.punch(0.03); }),
+      game.bus.on("enemy:defeated", () => { game.camera.addTrauma(0.32); game.camera.punch(0.04); }),
+      game.bus.on("pad:bounced", () => { game.camera.addTrauma(0.22); game.camera.punch(-0.04); }),
+      game.bus.on("panel:broken", () => game.camera.addTrauma(0.45)),
+      game.bus.on("checkpoint:activated", () => game.camera.punch(0.03)),
     ];
     game.save?.enterLevel(levelIndex);
     this.loadPromise = this.reloadLevel();
@@ -77,14 +89,24 @@ export class PlayScene {
     this.game.bus.emit("scene:entered", { scene: "play" });
   }
 
+  // TLDR Stunt bonus: score it and flash a toast; chained stunts show their multiplier.
+  stunt(label, key) {
+    const hit = this.stats.addStunt(label, CONFIG.run.stunts[key]);
+    const text = hit.mult > 1 ? `${label} +${hit.points}  CHAIN x${hit.mult}` : `${label} +${hit.points}`;
+    this.hud.pushToast(text, hit.mult >= 3 ? CONFIG.theme.warehouse.playerAccent : "#35d0ff");
+  }
+
   // TLDR Save progress, then go to next level or the end screen.
   onGoalReached() {
     const chips = this.hud.collectedIds.size;
     const totalChips = this.hud.totalCollectibles;
     const stats = { time: this.stats.time, deaths: this.stats.deaths, kills: this.stats.kills, combo: this.stats.bestCombo };
+    const scoring = finalScore({ score: this.stats.score, stuntScore: this.stats.stuntScore, chips, totalChips, deaths: stats.deaths, time: stats.time, par: parTimeFor(this.levelIndex) });
+    stats.score = scoring.total;
+    stats.scoring = { ...scoring, bestChain: this.stats.bestChain, chipScore: chips * CONFIG.run.chipPoints };
     const rank = computeRank({ chips, totalChips, deaths: stats.deaths, time: stats.time, par: parTimeFor(this.levelIndex) });
     const previous = this.game.save?.bestFor?.(this.levelIndex) ?? null;
-    this.game.save?.completeLevel(this.levelIndex, [...this.hud.collectedIds], { ...stats, rank });
+    this.game.save?.completeLevel(this.levelIndex, [...this.hud.collectedIds], { time: stats.time, deaths: stats.deaths, kills: stats.kills, combo: stats.combo, score: stats.score, rank });
     this.cleanup();
     const nextIndex = this.levelIndex + 1;
     import("./GameOverScene.js").then(({ GameOverScene }) => {
@@ -198,7 +220,14 @@ export class PlayScene {
     }
     this.stats.tick(dt);
     this.stats.noteCombo(this.player.combo ?? 0);
+    const fallSpeed = this.player.vy;
+    const before = { x: this.player.x, y: this.player.y, mode: this.player.mode, w: this.player.width, h: this.player.height };
     this.player.update(dt, input, this.level);
+    this.sweepHazards(before);
+    if (this.player.justLanded && fallSpeed > 240) {
+      this.game.camera.addTrauma(Math.min(0.5, (fallSpeed - 200) / 700));
+      this.game.camera.punch(-0.02);
+    }
     this.playMovementFeedback(dt);
     this.updateOrbTrail(dt);
     this.activeTerminalText = null;
@@ -210,6 +239,40 @@ export class PlayScene {
       this.game.bus.emit("player:died", { cause: "fall", respawned: false });
     }
     this.followCamera(dt);
+  }
+
+  // TLDR Fast moves can hop over a thin hazard between two frames. Re-run the deadly contact tests at
+  // in-between positions (every ~3px of travel) so a touch always counts.
+  sweepHazards(before) {
+    const p = this.player;
+    if (this.deathTimer > 0) return;
+    const dx = p.x - before.x;
+    const dy = p.y - before.y;
+    const dist = Math.hypot(dx, dy);
+    // A transform swaps the hitbox, so the line between the two boxes means nothing: never sweep across it.
+    if (p.mode !== before.mode || p.width !== before.w || p.height !== before.h) return;
+    if (dist < 4 || dist > 64) return;
+    const steps = Math.min(24, Math.ceil(dist / 3));
+    const end = { x: p.x, y: p.y };
+    const bus = this.game.bus;
+    for (let k = 1; k < steps && this.deathTimer <= 0; k += 1) {
+      p.x = before.x + (dx * k) / steps;
+      p.y = before.y + (dy * k) / steps;
+      const death = findTileDeath(p, this.level);
+      // Crush is decided by the real step only; in-between points are for hazards.
+      if (death && death.cause !== "crush") {
+        bus.emit("player:died", death);
+        break;
+      }
+      for (const e of this.level.dynamicEntities) {
+        if (e.dead) continue;
+        if (typeof e.touch === "function") e.touch(p, bus);
+        else if (typeof e.resolvePlayerContact === "function") e.resolvePlayerContact(p, bus);
+        if (this.deathTimer > 0) break;
+      }
+    }
+    p.x = end.x;
+    p.y = end.y;
   }
 
   // TLDR Kept for tests/debug: player penetration into one tile (px).
@@ -273,7 +336,9 @@ export class PlayScene {
   // TLDR Follow player then clamp camera inside level bounds.
   followCamera(dt) {
     const cam = this.game.camera;
-    cam.follow(this.player, dt);
+    const goal = this.level.dynamicEntities.find((e) => e.type === "Goal" || e.type === "RunGoal");
+    if (this.player.justLanded) cam.kick(Math.min(4, 1 + Math.abs(this.player.lastLandSpeed ?? 160) / 160));
+    cam.follow(this.player, dt, goal);
     cam.x = Math.max(0, Math.min(this.level.pixelWidth - cam.width, cam.x));
     cam.y = Math.max(0, Math.min(this.level.pixelHeight - cam.height, cam.y));
   }
@@ -317,37 +382,70 @@ export class PlayScene {
     this.game.bus.emit("player:respawned");
   }
 
+  // TLDR Off-screen layer the size of the screen, cleared for each use.
+  worldLayer(canvas) {
+    if (!this.layerCanvas) this.layerCanvas = document.createElement("canvas");
+    const layer = this.layerCanvas;
+    if (layer.width !== canvas.width || layer.height !== canvas.height) {
+      layer.width = canvas.width;
+      layer.height = canvas.height;
+    }
+    const lctx = layer.getContext("2d");
+    lctx.setTransform(1, 0, 0, 1, 0, 0);
+    lctx.imageSmoothingEnabled = false;
+    lctx.clearRect(0, 0, layer.width, layer.height);
+    return lctx;
+  }
+
   render(ctx, camera, alpha = 1) {
     if (!this.level) {
       renderLoading(ctx, this.loadingError ?? TEXT.play.loading);
       return;
     }
     const cam = this.game.camera;
-    renderBackground(ctx, cam.x, this.level.meta?.theme);
-    renderScenery(ctx, cam.x);
-    renderBackdrop(ctx);
+    // Zoomed frames: draw the world 1:1 into a layer, then scale the finished picture.
+    // Scaling tile by tile leaves hairline gaps between tiles.
+    const zoomed = cam.zoom !== 1 || cam.roll !== 0;
+    const wctx = zoomed ? this.worldLayer(ctx.canvas) : ctx;
+    renderBackground(wctx, cam.x, this.level.meta?.theme);
+    renderScenery(wctx, cam.x);
+    renderBackdrop(wctx);
     const shake = cam.getOffset(this.game.rng);
     const aiming = this.player?.mode === "orb" && this.player.isAiming && this.player.aimAnchor;
-    ctx.save();
-    ctx.translate(Math.round(-cam.x + shake.x), Math.round(-cam.y + shake.y));
-    this.level.render(ctx, { x: cam.x, y: cam.y, width: cam.width, height: cam.height });
-    renderLeverPrompts(ctx, this.player, this.level);
-    for (const projectile of this.projectiles) projectile.render(ctx);
-    ctx.fillStyle = "#ff4060";
-    for (const [mx, my] of this.marks ?? []) ctx.fillText("x", mx, my + 14);
-    this.particles.render(ctx);
+    wctx.save();
+    wctx.translate(Math.round(-cam.x + shake.x), Math.round(-cam.y + shake.y));
+    this.level.render(wctx, { x: cam.x, y: cam.y, width: cam.width, height: cam.height });
+    renderLeverPrompts(wctx, this.player, this.level);
+    for (const projectile of this.projectiles) projectile.render(wctx);
+    wctx.fillStyle = "#ff4060";
+    for (const [mx, my] of this.marks ?? []) wctx.fillText("x", mx, my + 14);
+    this.particles.render(wctx);
     if (this.player) {
-      renderSpotlight(ctx, this.player);
-      this.juice.renderGhosts(ctx);
+      renderSpotlight(wctx, this.player);
+      this.juice.renderGhosts(wctx);
+      wctx.save();
+      this.juice.applyTransform(wctx, this.player);
+      applyOutline(wctx);
+      this.player.render(wctx, alpha);
+      wctx.restore();
+    }
+    if (aiming) renderAimTrajectory(wctx, this.player, this.level);
+    wctx.restore();
+    if (zoomed) {
+      ctx.fillStyle = "#04060c";
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.save();
-      this.juice.applyTransform(ctx, this.player);
-      applyOutline(ctx);
-      this.player.render(ctx, alpha);
+      cam.applyView(ctx);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(wctx.canvas, 0, 0);
       ctx.restore();
     }
-    if (aiming) renderAimTrajectory(ctx, this.player, this.level);
-    ctx.restore();
-    if (this.player) this.darkness.render(ctx, cam, this.player, this.level);
+    if (this.player) {
+      ctx.save();
+      cam.applyView(ctx);
+      this.darkness.render(ctx, cam, this.player, this.level);
+      ctx.restore();
+    }
     this.postFx.apply(ctx, { speed: this.player ? Math.hypot(this.player.vx, this.player.vy) : 0 });
     if (aiming) renderAimDragIndicator(ctx, this.player);
 
@@ -358,9 +456,9 @@ export class PlayScene {
       level: this.level,
       screen: this.player
         ? {
-          x: this.player.x + this.player.width / 2 - cam.x,
-          top: this.player.y - cam.y,
-          bottom: this.player.y + this.player.height - cam.y,
+          x: cam.toScreen(this.player.x + this.player.width / 2, 0).x,
+          top: cam.toScreen(0, this.player.y).y,
+          bottom: cam.toScreen(0, this.player.y + this.player.height).y,
         }
         : undefined,
     });

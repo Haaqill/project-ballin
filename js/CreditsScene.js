@@ -171,22 +171,36 @@ export class CreditsScene {
       this.drawSilhouette(ctx, px, py, person);
       ctx.restore();
     }
-    ctx.strokeStyle = CONFIG.theme.warehouse.playerAccent;
-    const i = CONFIG.ui.strokeInset;
-    ctx.strokeRect(px - i, py - i, c.photoWidth + i * 2, c.photoHeight + i * 2);
+    ctx.fillStyle = CONFIG.theme.warehouse.playerAccent;
+    const L = 8;
+    const x0 = px - 2;
+    const y0 = py - 2;
+    const x1 = px + c.photoWidth + 2;
+    const y1 = py + c.photoHeight + 2;
+    for (const [x, y, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
+      ctx.fillRect(dx > 0 ? x : x - L, y - (dy > 0 ? 0 : 1), L, 1);
+      ctx.fillRect(x - (dx > 0 ? 0 : 1), dy > 0 ? y : y - L, 1, L);
+    }
   }
 
+  // TLDR Card: accent top bar, corner-bracket photo frame, name, divider, NRP chip.
   drawCard(ctx, { person, index }, rect) {
     const c = CONFIG.ui.credits;
     const theme = CONFIG.theme.warehouse;
     const centerX = rect.x + rect.width / 2;
     const maxW = rect.width - c.textPad;
-    ctx.fillStyle = PALETTE.cardIdle;
+    ctx.fillStyle = PALETTE.menuMachine;
     ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+    ctx.fillStyle = PALETTE.steelDark;
+    ctx.fillRect(rect.x, rect.y + rect.height - 1, rect.width, 1);
+    ctx.fillStyle = theme.playerAccent;
+    ctx.fillRect(rect.x, rect.y, rect.width, 3);
     this.drawPhoto(ctx, rect, this.photos[index], person);
     ctx.textAlign = "center";
     ctx.fillStyle = theme.player;
     this.drawFitted(ctx, person.name ?? "", centerX, rect.y + c.nameY, maxW, c.nameFontStart, c.nameFontMin);
+    ctx.fillStyle = PALETTE.steelBody;
+    ctx.fillRect(centerX - 14, rect.y + c.nameY + 3, 28, 1);
     ctx.fillStyle = theme.guide;
     ctx.font = CONFIG.ui.fonts.small;
     ctx.fillText(TEXT.credits.idLabel, centerX, rect.y + c.idLabelY);
@@ -208,6 +222,10 @@ export class CreditsScene {
     const c = CONFIG.ui.credits;
     fillBackground(ctx);
     drawHeading(ctx, TEXT.credits.title, c.titleY, c.titleRuleY, c.titleRuleHalfW);
+    ctx.textAlign = "center";
+    ctx.fillStyle = CONFIG.theme.warehouse.guide;
+    ctx.font = CONFIG.ui.fonts.small;
+    ctx.fillText(TEXT.credits.subtitle, width / 2, c.titleRuleY + 11);
     if (this.pageCount > 1) {
       ctx.textAlign = "right";
       ctx.fillStyle = CONFIG.theme.warehouse.guide;
@@ -218,12 +236,12 @@ export class CreditsScene {
     const visible = this.visiblePeople();
     visible.forEach((entry, slot) => this.drawCard(ctx, entry, this.cardRect(slot, visible.length)));
 
+    drawHint(ctx, this.pageCount > 1 ? TEXT.credits.hintPaged : TEXT.credits.hint, c.hintBottom);
     this.drawButton(ctx, this.backRect(), TEXT.credits.back, this.hover === "back");
     if (this.pageCount > 1) {
       this.drawButton(ctx, this.arrowRect(-1), TEXT.credits.prev, this.hover === "prev");
       this.drawButton(ctx, this.arrowRect(1), TEXT.credits.next, this.hover === "next");
     }
-    drawHint(ctx, this.pageCount > 1 ? TEXT.credits.hintPaged : TEXT.credits.hint, c.hintBottom);
   }
 
   exit() {}

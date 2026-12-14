@@ -9,6 +9,7 @@ import { Camera } from "./Camera.js";
 import { Renderer } from "./Renderer.js";
 import { Sprites } from "./Sprites.js";
 import { Audio } from "./Audio.js";
+import { mountOverlay } from "./overlay.js";
 import { MenuScene } from "./MenuScene.js";
 import { TuningPanel } from "./TuningPanel.js";
 import { SaveData, defaultStorage } from "./SaveData.js";
@@ -60,5 +61,6 @@ document.addEventListener("keydown", (event) => {
   if (musicToggle.includes(event.code) && !event.repeat) audio.toggleChannel("music");
 });
 
+mountOverlay(game);
 game.setScene(new MenuScene(game));
 game.start();

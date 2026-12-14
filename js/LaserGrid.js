@@ -24,6 +24,11 @@ export class LaserGrid extends Entity {
   update(dt, player, bus) {
     this.timer += dt;
     this.active = (this.timer % (this.onTime + this.offTime)) < this.onTime;
+    this.touch(player, bus);
+  }
+
+  // TLDR Contact test alone, so the scene can also run it at in-between player positions.
+  touch(player, bus) {
     if (this.active && aabbOverlap(player, this)) {
       bus.emit("player:died", { cause: "hazard", respawned: false, hazard: "laser" });
     }

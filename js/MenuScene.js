@@ -1,9 +1,9 @@
 import { CONFIG } from "./settings.js";
 import { TEXT } from "./strings.js";
-import { renderMenuStage, renderMenuTitle, renderMenuItem } from "./MenuArt.js";
+import { renderMenuStage } from "./MenuArt.js";
 import { loadAllLevelInfo } from "./LevelCatalog.js";
 import { openScene } from "./scenes.js";
-import { PointerTracker, hit, drawHint, cue } from "./ui.js";
+import { PointerTracker, hit, cue } from "./ui.js";
 
 // TLDR Main menu: CONTINUE/NEW GAME, LEVEL SELECT, CREDITS.
 // Keys: menuUp/menuDown + confirm. Mouse: hover selects, click confirms.
@@ -65,14 +65,8 @@ export class MenuScene {
     if (input.wasPressed("menuUp")) this.selected = (this.selected + n - 1) % n;
     if (input.wasPressed("menuDown")) this.selected = (this.selected + 1) % n;
 
-    const mouse = input.mouse;
-    if (this.pointer.moved(mouse)) {
-      const hovered = this.itemAt(mouse.x, mouse.y);
-      if (hovered >= 0) this.selected = hovered;
-    }
     if (this.selected !== before) cue(this.game, "move");
-    const clicked = mouse.pressed && this.itemAt(mouse.x, mouse.y) === this.selected;
-    if (input.wasPressed("confirm") || clicked) this.activate(this.items[this.selected]);
+    if (input.wasPressed("confirm")) this.activate(this.items[this.selected]);
   }
 
   activate(item) {
@@ -90,23 +84,7 @@ export class MenuScene {
   }
 
   render(ctx) {
-    const { width } = CONFIG.display;
-    const m = CONFIG.ui.menu;
     renderMenuStage(ctx, this.time);
-    renderMenuTitle(ctx);
-    this.items.forEach((item, index) => {
-      renderMenuItem(ctx, this.itemRect(index), item.label, this.focus[index] ?? 0);
-    });
-
-    ctx.textAlign = "center";
-    if (this.items[0].id === "continue") {
-      const index = this.game.save.continueLevel();
-      const name = this.levelInfo[index]?.name ?? "";
-      ctx.fillStyle = CONFIG.theme.warehouse.guide;
-      ctx.font = CONFIG.ui.fonts.small;
-      ctx.fillText(TEXT.menu.continueLevel(index + 1, name), width / 2, this.itemRect(0).y - m.continueLabelLift);
-    }
-    drawHint(ctx, TEXT.menu.hint, m.hintBottom);
   }
 
   exit() {}

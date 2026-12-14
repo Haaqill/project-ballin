@@ -41,22 +41,9 @@ export class PauseScene {
   render(ctx, camera, alpha) {
     this.previousScene?.render?.(ctx, camera, alpha);
     const { width, height } = CONFIG.display;
-    const theme = CONFIG.theme.warehouse;
-    const p = CONFIG.ui.pause;
     ctx.save();
     ctx.fillStyle = PALETTE.pauseDim;
     ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = theme.player;
-    ctx.textAlign = "center";
-    ctx.font = CONFIG.ui.fonts.heading;
-    ctx.fillText(TEXT.pause.title, width / 2, height / 2 - p.titleLift);
-    ctx.fillStyle = theme.guide;
-    ctx.font = CONFIG.ui.fonts.hint;
-    ctx.fillText(TEXT.pause.hint, width / 2, height / 2 + p.hintDrop);
-    if (this.game.audio) {
-      ctx.fillText(TEXT.pause.volume(Math.round(this.game.audio.volume * 100)), width / 2, height / 2 + p.volumeDrop);
-      ctx.fillText(TEXT.pause.music(this.game.audio.musicMuted), width / 2, height / 2 + p.musicDrop);
-    }
     ctx.restore();
   }
 

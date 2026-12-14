@@ -37,6 +37,7 @@ function parseBest(raw) {
   if (RANKS.includes(raw.rank)) best.rank = raw.rank;
   if (Number.isInteger(raw.deaths) && raw.deaths >= 0) best.deaths = raw.deaths;
   if (Number.isInteger(raw.combo) && raw.combo >= 0) best.combo = raw.combo;
+  if (Number.isInteger(raw.score) && raw.score >= 0) best.score = raw.score;
   return Object.keys(best).length ? best : null;
 }
 
@@ -149,6 +150,7 @@ export class SaveData {
     if (RANKS.includes(run.rank)) next.rank = next.rank ? betterRank(next.rank, run.rank) : run.rank;
     if (Number.isInteger(run.deaths) && (next.deaths === undefined || run.deaths < next.deaths)) next.deaths = run.deaths;
     if (Number.isInteger(run.combo) && (next.combo === undefined || run.combo > next.combo)) next.combo = run.combo;
+    if (Number.isInteger(run.score) && (next.score === undefined || run.score > next.score)) next.score = run.score;
     return next;
   }
 

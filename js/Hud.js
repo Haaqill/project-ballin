@@ -135,8 +135,7 @@ export class Hud {
     const { width, height } = CONFIG.display;
     const boxW = Math.min(cfg.boxMaxWidth, width - cfg.boxSidePad);
     const boxX = (width - boxW) / 2;
-    const lowY = height - cfg.boxHeight - cfg.boxBottomGap;
-    const boxY = playerScreenBottom > lowY - cfg.boxAvoidMargin ? cfg.boxTopY : lowY;
+    const boxY = cfg.boxTopY; // always up top, clear of the thumb buttons
     ctx.fillStyle = PALETTE.hudBox;
     ctx.fillRect(boxX, boxY, boxW, cfg.boxHeight);
     ctx.strokeStyle = PALETTE.cyan;

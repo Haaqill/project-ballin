@@ -41,6 +41,11 @@ export class SawBlade extends Entity {
     this.time += dt;
     this.angle += CONFIG.objects.sawSpin * dt;
     this.place();
+    this.touch(player, bus);
+  }
+
+  // TLDR Contact test alone, so the scene can also run it at in-between player positions.
+  touch(player, bus) {
     if (circleHitsPlayer(this.cx, this.cy, this.radius * CONFIG.objects.sawHitScale, player)) {
       bus.emit("player:died", { cause: "hazard", respawned: false, hazard: "saw" });
     }

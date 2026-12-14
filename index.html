@@ -2,14 +2,58 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>UNIT-B Prototype</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#17132b" />
+    <title>UNIT-B</title>
     <link rel="stylesheet" href="./css/styles.css" />
+    <link rel="stylesheet" href="./css/app.css" />
   </head>
-  <body>
+  <body data-scene="menu">
+    <header id="bar">
+      <button data-tap="Escape" data-on="levels credits win lose" aria-label="Back">‹</button>
+      <button data-tap="KeyP" data-on="play pause" aria-label="Pause">⏸</button>
+      <button id="fs" aria-label="Fullscreen">⛶</button>
+      <button id="gear" aria-label="Settings">⚙</button>
+    </header>
     <main id="game-shell">
       <canvas id="game" width="480" height="270" aria-label="UNIT-B platformer"></canvas>
     </main>
+    <nav id="pad" aria-label="Game controls">
+      <div class="cluster" id="move">
+        <button class="k left" data-key="KeyA" data-on="play">◀</button>
+        <button class="k down" data-key="KeyS" data-on="play">▼</button>
+        <button class="k right" data-key="KeyD" data-on="play">▶</button>
+      </div>
+      <div class="cluster" id="act">
+        <button class="k slow" data-key="KeyC" data-on="play">Slow</button>
+        <button class="k use" data-key="KeyE" data-on="play">Use</button>
+        <button class="k dash" data-key="KeyF" data-on="play">Dash</button>
+        <button class="k orb" data-key="KeyQ" data-on="play">Orb</button>
+        <button class="k main" data-key="Space" data-on="play"><span>Jump</span></button>
+      </div>
+    </nav>
+    <section id="pause" data-on="pause" aria-label="Paused">
+      <h2>Paused</h2>
+      <button class="big" data-tap="KeyP">Resume</button>
+      <div class="pair"><button data-tap="KeyR">Restart level</button><button data-tap="Backspace">Main menu</button></div>
+      <fieldset class="audio">
+        <legend>Sound</legend>
+        <button data-tap="Minus" aria-label="Volume down">−</button>
+        <output id="vol" aria-live="polite">100%</output>
+        <button data-tap="Equal" aria-label="Volume up">+</button>
+        <button id="music" data-tap="KeyN" class="toggle" aria-pressed="true"><i aria-hidden="true"></i><span>Music: On</span></button>
+      </fieldset>
+    </section>
+    <section id="menu" data-on="menu levels"><header><h1>UNIT-B</h1><p></p></header><div></div><footer></footer></section>
+    <section id="result" data-on="win lose"><h2></h2><b></b><dl></dl><nav><button class="big" data-tap="Space">Continue</button><button data-tap="KeyR">Replay</button><button data-tap="Escape">Menu</button></nav></section>
+    <dialog id="settings"><h2>Settings</h2><nav role="tablist"><button role="tab" data-tab="Audio">Audio</button><button role="tab" data-tab="Visual">Visual</button><button role="tab" data-tab="Controls">Controls</button><button role="tab" data-tab="Game">Game</button></nav>
+      <section data-panel="Audio"><h3>Volume</h3><label>Master<output></output><input type="range" data-audio="master" min="0" max="100" /></label><label>Music<output></output><input type="range" data-audio="music" min="0" max="100" /></label><label>Effects<output></output><input type="range" data-audio="sfx" min="0" max="100" /></label><label>Menu sounds<output></output><input type="range" data-audio="ui" min="0" max="100" /></label><label>Ambience<output></output><input type="range" data-audio="ambient" min="0" max="100" /></label><h3>Output</h3><label class="row">Mute all<input type="checkbox" name="mute" /></label></section>
+      <section data-panel="Visual"><h3>Screen</h3><label class="row">Start in fullscreen<input type="checkbox" name="autoFs" /></label><label class="row">Fill whole screen<input type="checkbox" name="fill" /></label><label>Brightness<output></output><input type="range" name="bright" min="60" max="150" /></label><h3>Effects</h3><label class="row">Dynamic camera<input type="checkbox" name="dyncam" /></label><label class="row">Motion blur<input type="checkbox" name="mblur" /></label><label class="row">Chromatic aberration<input type="checkbox" name="chroma" /></label><label class="row">Lens dirt<input type="checkbox" name="dirt" /></label><label class="row">Screen flash<input type="checkbox" name="fx" /></label><label class="row">Screen shake<input type="checkbox" name="shake" /></label><label class="row">Click ripples<input type="checkbox" name="ripple" /></label></section>
+      <section data-panel="Controls"><h3>On-screen buttons</h3><label>Opacity<output></output><input type="range" name="opacity" min="0" max="100" /></label><label>Size<output></output><input type="range" name="size" min="70" max="140" /></label><label class="row">Swap sides<input type="checkbox" name="swap" /></label><label class="row">Vibration<input type="checkbox" name="haptics" /></label><h3>Keyboard and mouse</h3><dl><dt>Move</dt><dd>A D / arrows</dd><dt>Jump</dt><dd>W / Space</dd><dt>Orb</dt><dd>Q / Shift</dd><dt>Aim orb</dt><dd>Drag mouse</dd><dt>Use</dt><dd>E</dd><dt>Dash</dt><dd>F</dd><dt>Slam</dt><dd>S</dd><dt>Slow time</dt><dd>C</dd><dt>Pause</dt><dd>P / Esc</dd><dt>Settings</dt><dd>O</dd></dl></section>
+      <section data-panel="Game"><h3>Progress</h3><button id="erase">Erase progress</button><h3>Settings</h3><button id="defaults">Restore defaults</button></section>
+      <button id="done" class="big">Done</button>
+    </dialog>
+    <div id="flash" aria-hidden="true"></div>
     <script type="module" src="./js/unitb-bootstrap.js"></script>
   </body>
 </html>

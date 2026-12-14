@@ -74,11 +74,11 @@ export class HudKit {
     this.show.lives.draw(ctx, UI.hearts.x, UI.hearts.y, () => this.renderHearts(ctx, lives));
     this.show.energy.draw(ctx, UI.energy.x, UI.energy.y, () => this.renderEnergy(ctx, player));
     this.show.progress.draw(ctx, width / 2, UI.progress.y, () => this.renderProgress(ctx, player, level));
-    this.show.chips.draw(ctx, width - UI.hearts.x, UI.hearts.y, () => {
+    this.show.chips.draw(ctx, width - UI.hearts.x, UI.hearts.y + 22, () => {
       ctx.textAlign = "right";
       ctx.font = UI.intro.font;
       ctx.fillStyle = UI.progress.fill;
-      ctx.fillText(chipsText, width - UI.hearts.x, UI.hearts.y + UI.hearts.size);
+      ctx.fillText(chipsText, width - UI.hearts.x, UI.hearts.y + 22 + UI.hearts.size);
     });
     this.show.sling.draw(ctx, screen.x, screen.bottom, () => this.renderSling(ctx, player, screen));
     ctx.restore();

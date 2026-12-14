@@ -2,6 +2,7 @@ import { CONFIG } from "./settings.js";
 import { PALETTE } from "./palette.js";
 import { TEXT } from "./strings.js";
 import { loadAllLevelInfo } from "./LevelCatalog.js";
+import { renderMenuStage } from "./MenuArt.js";
 import { openScene } from "./scenes.js";
 import { formatTime } from "./RunStats.js";
 import { PointerTracker, hit, fillBackground, drawHeading, drawRowBox, drawHint, cue } from "./ui.js";
@@ -75,11 +76,6 @@ export class LevelSelectScene {
     if (input.wasPressed("menuUp")) this.selected = (this.selected + this.count - 1) % this.count;
     if (input.wasPressed("menuDown")) this.selected = (this.selected + 1) % this.count;
 
-    const mouse = input.mouse;
-    if (this.pointer.moved(mouse)) {
-      const hovered = this.rowAt(mouse.x, mouse.y);
-      if (hovered >= 0) this.selected = hovered;
-    }
     if (this.selected !== before) cue(this.game, "move");
     this.keepSelectionVisible();
 
@@ -88,8 +84,7 @@ export class LevelSelectScene {
       openScene(this.game, "menu");
       return;
     }
-    const clicked = mouse.pressed && this.rowAt(mouse.x, mouse.y) === this.selected;
-    if (input.wasPressed("confirm") || clicked) this.startSelected();
+    if (input.wasPressed("confirm")) this.startSelected();
   }
 
   // TLDR First press arms, second press within the window erases progress.
@@ -160,20 +155,8 @@ export class LevelSelectScene {
   }
 
   render(ctx) {
-    const { width } = CONFIG.display;
-    const l = CONFIG.ui.levelSelect;
-    fillBackground(ctx);
-    drawHeading(ctx, TEXT.levelSelect.title, l.titleY, l.titleRuleY, l.titleRuleHalfW);
-    for (let slot = 0; slot < this.visible; slot += 1) this.renderRow(ctx, slot);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = CONFIG.theme.warehouse.guide;
-    ctx.font = CONFIG.ui.fonts.small;
-    if (this.scroll > 0) ctx.fillText(TEXT.levelSelect.scrollUp, width / 2, l.firstRowY - l.arrowUpLift);
-    if (this.scroll + this.visible < this.count) {
-      ctx.fillText(TEXT.levelSelect.scrollDown, width / 2, l.firstRowY + this.visible * (l.rowHeight + l.rowGap) + l.arrowDownDrop);
-    }
-    drawHint(ctx, this.resetTimer > 0 ? TEXT.levelSelect.resetConfirm : TEXT.levelSelect.hint, l.hintBottom);
+    this.time = (this.time ?? 0) + 1 / 60;
+    renderMenuStage(ctx, this.time);
   }
 
   exit() {}
