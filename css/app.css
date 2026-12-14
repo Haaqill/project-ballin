@@ -235,3 +235,6 @@ body[data-scene="play"] .k,
 body[data-scene="play"] #bar [data-tap="KeyP"] { transition:opacity .3s ease, visibility 0s linear 0s, transform .08s, background .08s, filter .1s; }
 body[data-scene="play"]:not(.live) .k,
 body[data-scene="play"]:not(.live) #bar [data-tap="KeyP"] { opacity:0 !important; visibility:hidden !important; pointer-events:none !important; transition:opacity .3s ease, visibility 0s linear .3s; }
+
+/* Result card stays invisible until it is filled in, so no stale score panel flashes. */
+#result.show:not(.ready) { visibility:hidden !important; }

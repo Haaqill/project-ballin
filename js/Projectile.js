@@ -3,6 +3,7 @@ import { CONFIG } from "./settings.js";
 import { PALETTE } from "./palette.js";
 import { Entity } from "./Entity.js";
 import { blit } from "./draw.js";
+import { aabbOverlap } from "./geometry.js";
 
 export class Projectile extends Entity {
   constructor({ x, y, vx = 0, vy = 0 }) {
@@ -25,7 +26,9 @@ export class Projectile extends Entity {
       this.dead = true;
       return;
     }
-    const hit = cx > player.x && cx < player.x + player.width && cy > player.y && cy < player.y + player.height;
+    const hit = player.mode === "orb"
+      ? Math.hypot(cx - (player.x + player.radius), cy - (player.y + player.radius)) <= this.radius + player.radius
+      : aabbOverlap(this, player);
     if (hit) {
       this.dead = true;
       bus.emit("player:died", { cause: "projectile", respawned: false });

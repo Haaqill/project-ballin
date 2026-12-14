@@ -193,6 +193,8 @@ export function mountOverlay(game) {
 
   game.bus.on("scene:changed", ({ scene }) => {
     body.dataset.scene = scene;
+    $("#result").classList.remove("ready");
+    queueMicrotask(() => buildResultCard(game.currentScene));
     for (const el of document.querySelectorAll("[data-on]")) {
       el.classList.toggle("show", el.dataset.on.split(" ").includes(scene));
     }
@@ -251,6 +253,30 @@ export function mountOverlay(game) {
     musicBtn.querySelector("span").textContent = `Music: ${off ? "Off" : "On"}`;
     volOut.textContent = `${Math.round(audio.volume * 100)}%`;
   };
+  // Fill the result card the moment the scene changes, so stale numbers never flash for one frame.
+  const buildResultCard = (scene) => {
+    if (!(scene?.sceneId === "win" || scene?.sceneId === "lose") || scene.domCard) return;
+    scene.domCard = true;
+    const card = $("#result");
+    card.classList.toggle("fail", scene.won === false);
+    card.dataset.rank = scene.rank ?? "";
+    card.querySelector("h2").textContent = scene.won === false ? "Level failed" : "Level complete";
+    card.querySelector("b").textContent = scene.rank ?? "";
+    card.querySelector(".big").textContent = scene.won === false ? "Try again" : "Continue";
+    card.querySelector("dl").replaceChildren(...(scene.stats ? scene.rows() : []).flatMap((row) => {
+      const term = document.createElement("dt");
+      const value = document.createElement("dd");
+      term.textContent = row.label;
+      value.textContent = row.value;
+      if (row.note) {
+        const note = document.createElement("small");
+        note.textContent = row.note;
+        value.append(note);
+      }
+      return [term, value];
+    }));
+    $("#result").classList.add("ready");
+  };
   const refresh = () => {
     syncSound();
     const live = isLive();
@@ -268,27 +294,7 @@ export function mountOverlay(game) {
     for (const [selector, ability] of [[".dash", "dash"], [".slow", "focus"], [".down", "slam"]]) {
       $(selector).classList.toggle("off", !abilities?.includes(ability));
     }
-    if ((scene?.sceneId === "win" || scene?.sceneId === "lose") && !scene.domCard) {
-      scene.domCard = true;
-      const card = $("#result");
-      card.classList.toggle("fail", scene.won === false);
-      card.dataset.rank = scene.rank ?? "";
-      card.querySelector("h2").textContent = scene.won === false ? "Level failed" : "Level complete";
-      card.querySelector("b").textContent = scene.rank ?? "";
-      card.querySelector(".big").textContent = scene.won === false ? "Try again" : "Continue";
-      card.querySelector("dl").replaceChildren(...(scene.stats ? scene.rows() : []).flatMap((row) => {
-        const term = document.createElement("dt");
-        const value = document.createElement("dd");
-        term.textContent = row.label;
-        value.textContent = row.value;
-        if (row.note) {
-          const note = document.createElement("small");
-          note.textContent = row.note;
-          value.append(note);
-        }
-        return [term, value];
-      }));
-    }
+    buildResultCard(scene);
     const levels = scene?.sceneId === "levels";
     if (!levels && scene?.sceneId !== "menu") { drawn = ""; return; }
     const pages = Math.ceil(game.config.levels.length / PAGE);

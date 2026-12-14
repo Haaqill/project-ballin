@@ -262,7 +262,7 @@ export const CONFIG = Object.freeze({
     sawSpeed: 56,
     sawDefaultRangeTiles: 3,
     sawSpin: 12,
-    sawHitScale: 0.85,
+    sawHitScale: 1,
   }),
   level: Object.freeze({
     electricCycle: 1.2,

@@ -31,7 +31,8 @@ export class Enemy extends Entity {
       this.defeat(bus, player);
     } else if (player.mode === "orb" && Math.hypot(player.vx, player.vy) >= CONFIG.orb.attackSpeedThreshold) {
       this.defeat(bus, player);
-    } else if (player.mode === "biped") {
+    } else {
+      // First touch is final, biped or a slow orb.
       bus.emit("player:died", { cause: "enemy", respawned: false, enemy: this });
     }
   }

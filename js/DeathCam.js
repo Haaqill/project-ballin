@@ -37,7 +37,8 @@ export class DeathCam {
     this.deathNo = 0;
   }
 
-  start(cause, payload, deathNo, cam, rngValue = 0.5) {
+  start(cause, payload, deathNo, cam, rngValue = 0.5, final = false) {
+    this.final = final;
     this.active = true;
     this.t = 0;
     this.headline = deathHeadline(cause, payload);
@@ -141,7 +142,9 @@ export class DeathCam {
       text(title, w / 2, h * 0.34, ts, PALETTE.white, a);
       text(this.headline, w / 2, h * 0.34 + ts * 0.9, fit(this.headline, h * 0.06), this.color, a);
       if (tt > 0.25) text(`Deaths: ${this.deathNo}`, w / 2, h * 0.58, fit("Deaths: 00", h * 0.05), PALETTE.peach, Math.min(1, (tt - 0.25) / 0.2));
-      if (this.canSkip) {
+      if (this.final) {
+        if (tt > 0.45) text("OUT OF LIVES", w / 2, h * 0.78, fit("OUT OF LIVES", h * 0.06), PALETTE.warn, Math.min(1, (tt - 0.45) / 0.25));
+      } else if (this.canSkip) {
         const blink = 0.55 + 0.45 * Math.sin(t * 5);
         text("Press SPACE or click to respawn", w / 2, h * 0.78, fit("Press SPACE or click to respawn", h * 0.05), PALETTE.cream, blink);
       }

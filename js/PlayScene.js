@@ -28,6 +28,7 @@ import {
   renderAimDragIndicator,
 } from "./PlayRenderer.js";
 
+const TIMED_HAZARDS = new Set(["Piston", "Orbiter", "Meteor", "Lava", "PopSpike", "Dropper", "Chaser"]);
 const isSpawnTarget = (e) => e.type === "Checkpoint" || e.type === "Goal";
 const findStart = (level) => level.entities.find((entity) => entity.type === "PlayerStart");
 
@@ -231,7 +232,9 @@ export class PlayScene {
         }
         return;
       }
-      if (this.deathCam.canSkip && (input.wasPressed("jump") || input.wasPressed("interact") || input.mouse.pressed)) {
+      // Last life: no respawn prompt, the level fails by itself after a short beat.
+      const autoFail = this.finalDeath && this.deathCam.t > 1.1;
+      if (autoFail || (this.deathCam.canSkip && (input.wasPressed("jump") || input.wasPressed("interact") || input.mouse.pressed))) {
         this.respawning = true;
         this.fade = 0;
       } else if (this.deathTimer <= 0) {
@@ -300,12 +303,7 @@ export class PlayScene {
         bus.emit("player:died", death);
         break;
       }
-      for (const e of this.level.dynamicEntities) {
-        if (e.dead) continue;
-        if (typeof e.touch === "function") e.touch(p, bus);
-        else if (typeof e.resolvePlayerContact === "function") e.resolvePlayerContact(p, bus);
-        if (this.deathTimer > 0) break;
-      }
+      if (this.touchAll(p, bus)) break;
     }
     p.x = end.x;
     p.y = end.y;
@@ -349,18 +347,25 @@ export class PlayScene {
     if (death) this.game.bus.emit("player:died", death);
   }
 
-  // TLDR One authoritative pass over every deadly entity at the final positions of this step.
-  // Enemy/hazard updates still test on their own; this catches the frames where they missed.
-  contactPass() {
-    const p = this.player;
-    if (!p || p.dead || this.deathTimer > 0) return;
-    const bus = this.game.bus;
+  // TLDR Run every deadly contact test once at the player's current position. True when it killed.
+  touchAll(p, bus) {
     for (const e of this.level.dynamicEntities) {
       if (e.dead) continue;
       if (e.tag === "enemy" && typeof e.resolvePlayerContact === "function") e.resolvePlayerContact(p, bus);
       else if ((e.type === "SawBlade" || e.type === "LaserGrid") && typeof e.touch === "function") e.touch(p, bus);
-      if (p.dead || this.deathTimer > 0) return;
+      else if (TIMED_HAZARDS.has(e.type)) e.update(0, p, bus); // zero-time update = contact test only
+      if (p.dead || this.deathTimer > 0) return true;
     }
+    return false;
+  }
+
+  // TLDR One authoritative pass over every deadly entity at the final positions of this step.
+  // Entity updates still test on their own; this catches the frames where they missed.
+  contactPass() {
+    const p = this.player;
+    if (!p || p.dead || this.deathTimer > 0) return;
+    const bus = this.game.bus;
+    if (this.touchAll(p, bus)) return;
     for (const proj of this.projectiles) {
       if (proj.dead) continue;
       proj.update?.(0, this.level, p, bus);
@@ -415,7 +420,8 @@ export class PlayScene {
     this.deathCause = cause;
     this.stats.addDeath();
     this.deathTimer = DEATH_CAM.hold;
-    this.deathCam.start(cause, payload, this.stats.deaths, this.game.camera, this.game.rng?.next?.() ?? Math.random());
+    this.finalDeath = this.stats.deaths >= CONFIG.run.maxDeaths;
+    this.deathCam.start(cause, payload, this.stats.deaths, this.game.camera, this.game.rng?.next?.() ?? Math.random(), this.finalDeath);
     this.game.time?.setTimeScale(CONFIG.time.defaultTimeScale);
     this.effects.death(this.player);
     this.game.bus.emit("player:died:accepted", { cause, respawnDelay: this.deathTimer });

@@ -44,7 +44,7 @@ export class Piston extends Entity {
     else if (t < slamAt + 0.6) this.extension = 1;
     else this.extension = Math.max(0, 1 - (t - slamAt - 0.6) / 0.35);
     this.hitbox = { x: this.x, y: this.homeY, width: this.width, height: this.extension * this.drop + T };
-    if (this.extension > 0.5 && aabbOverlap(player, this.hitbox)) die(bus, "troll");
+    if (this.extension > 0.05 && aabbOverlap(player, this.hitbox)) die(bus, "troll");
   }
 
   render(ctx) {

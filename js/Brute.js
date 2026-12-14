@@ -39,9 +39,10 @@ export class Brute extends Enemy {
 
   resolvePlayerContact(player, bus) {
     if (!this.overlapsPlayer(player)) return;
-    if (player.mode === "biped") {
+    const fast = Math.hypot(player.vx, player.vy) >= CONFIG.orb.attackSpeedThreshold;
+    if (player.mode === "biped" || (!fast && !player.slamming)) {
       bus.emit("player:died", { cause: "enemy", respawned: false, enemy: this });
-    } else if (this.hitTimer <= 0 && Math.hypot(player.vx, player.vy) >= CONFIG.orb.attackSpeedThreshold) {
+    } else if (this.hitTimer <= 0 && fast) {
       this.takeHit(bus, player);
     }
   }
